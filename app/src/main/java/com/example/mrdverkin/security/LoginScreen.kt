@@ -1,0 +1,164 @@
+package com.example.mrdverkin.security
+
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
+
+private val backgroundCollor = Color(0xFFE9D6C7)
+private val rectangleCollor = Color(0xFFE0E5EC)
+private val buttonColor = Color(0xFF4E3629)
+private val brownTransparent = buttonColor.copy(alpha = 0.6f)
+
+@Composable
+fun LoginScreen(navController: NavController) {
+    val context = LocalContext.current
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundCollor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Прямоугольник для полей
+            Box(
+                modifier = Modifier
+                    .background(rectangleCollor, shape = MaterialTheme.shapes.medium)
+                    .padding(24.dp)
+                    .fillMaxWidth()
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Вход",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = buttonColor,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text("Логин") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Пароль") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Button(
+                        onClick = {
+                            CoroutineScope(Dispatchers.IO).launch {
+                                sendLoginRequest(context, username, password, navController)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp) // Устанавливаем высоту кнопки
+                            .padding(horizontal = 16.dp), // Устанавливаем горизонтальные отступы
+                        colors = ButtonDefaults.buttonColors(containerColor = buttonColor) // Используем containerColor
+                    ) {
+                        Text(
+                            text = "Войти",
+                            color = Color.White, // Белый цвет текста
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+
+                }
+            }
+        }
+    }
+}
+
+
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewLoginScreen() {
+    val navController = rememberNavController()
+    LoginScreen(navController = navController)
+}
+
+fun sendLoginRequest(context: Context, username: String, password: String, navController: NavController) {
+    // Создаем JSON объект
+    val json = JSONObject()
+    json.put("username", username)
+    json.put("password", password)
+
+    val requestBody = json.toString()
+        .toRequestBody("application/json; charset=utf-8".toMediaType())
+
+    val request = Request.Builder()
+        .url("http://fast-door.ru/api/login")
+        .post(requestBody)
+        .build()
+
+    NetworkClient.client.newCall(request).enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) {
+            e.printStackTrace()
+            CoroutineScope(Dispatchers.Main).launch {
+                Toast.makeText(context, "Ошибка сети: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        override fun onResponse(call: Call, response: Response) {
+            CoroutineScope(Dispatchers.Main).launch {
+                if (response.isSuccessful) {
+                    val responseBody = response.body?.string() // ВАЖНО: .string() можно вызывать только один раз
+                    println("Ответ от сервера: $responseBody") // <-- Теперь реально увидишь ответ сервера
+                    navController.navigate("home_screen")
+                } else {
+                    Toast.makeText(context, "Ошибка входа: ${response.code}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    })
+}
+
