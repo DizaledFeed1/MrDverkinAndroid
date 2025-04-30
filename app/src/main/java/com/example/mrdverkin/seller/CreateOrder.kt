@@ -38,9 +38,11 @@ import androidx.navigation.compose.rememberNavController
 import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
+import com.example.mrdverkin.dto.AvailabilityDate
 import com.example.mrdverkin.security.MyCookieJar
 import com.example.mrdverkin.security.NetworkClient
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +79,46 @@ class CreateOrder : ComponentActivity() {
         val scope = rememberCoroutineScope()
 
 
+        var availability by remember { mutableStateOf<List<AvailabilityDate>>(emptyList()) }
+
+        LaunchedEffect(Unit) {
+            scope.launch(Dispatchers.IO) {
+                val request = Request.Builder()
+                    .url("http://fast-door.ru/api/orders/create") // или другой путь
+                    .get()
+                    .build()
+
+                try {
+                    val response = NetworkClient.client.newCall(request).execute()
+                    val body = response.body?.string()
+                    withContext(Dispatchers.Main) {
+                        if (response.isSuccessful && body != null) {
+                            val json = JSONObject(body)
+                            val list = json.getJSONArray("availabilityList")
+                            val result = mutableListOf<AvailabilityDate>()
+                            for (i in 0 until list.length()) {
+                                val item = list.getJSONObject(i)
+                                result.add(
+                                    AvailabilityDate(
+                                        date = item.getString("date"),
+                                        frontDoorQuantity = item.getInt("frontDoorQuantity"),
+                                        inDoorQuantity = item.getInt("inDoorQuantity")
+                                    )
+                                )
+                            }
+                            availability = result
+                        }
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        println("Ошибка сети: ${e.localizedMessage}")
+                    }
+                }
+            }
+        }
+
+
+
         // Переменные для хранения текста из полей ввода
         var fullName by remember { mutableStateOf("") }
         var address by remember { mutableStateOf("") }
@@ -85,6 +127,7 @@ class CreateOrder : ComponentActivity() {
         var dataOrder by remember { mutableStateOf("") }
         var frontDoor by remember { mutableStateOf("") }
         var inDoor by remember { mutableStateOf("") }
+
 
         Box(
             modifier = Modifier
@@ -274,7 +317,7 @@ class CreateOrder : ComponentActivity() {
                             val mediaType = "application/json; charset=utf-8".toMediaType()
                             val body = json.toString().toRequestBody(mediaType)
                             val request = Request.Builder()
-                                .url("http://fast-door.ru/api/orders/create")  // или http://… если cleartext
+                                .url("http://fast-door.ru/api/orders/create")
                                 .post(body)
                                 .build()
                             try {
