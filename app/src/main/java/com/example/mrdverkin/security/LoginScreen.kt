@@ -153,7 +153,7 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
                 if (response.isSuccessful) {
                     val responseBody = response.body?.string() // ВАЖНО: .string() можно вызывать только один раз
                     println("Ответ от сервера: $responseBody") // <-- Теперь реально увидишь ответ сервера
-                    navController.navigate("home_screen")
+                    navController.navigate("seller_home")
                 } else {
                     Toast.makeText(context, "Ошибка входа: ${response.code}", Toast.LENGTH_SHORT).show()
                 }

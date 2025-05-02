@@ -1,10 +1,6 @@
 package com.example.mrdverkin.seller
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,16 +30,22 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.compose.rememberNavController
-import android.app.DatePickerDialog
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 import com.example.mrdverkin.dto.AvailabilityDate
-import com.example.mrdverkin.security.MyCookieJar
+import com.example.mrdverkin.dto.CustomCalendar
 import com.example.mrdverkin.security.NetworkClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,7 +54,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
-import java.util.Calendar
+import com.example.mrdverkin.R
+
+
 
 
 private val buttonColor = Color(0xFF4E3629)
@@ -61,21 +65,10 @@ private val rectangleCollor = Color(0xFFE0E5EC)
 private val brownTransparent = buttonColor.copy(alpha = 0.6f)
 
 
-
-class CreateOrder : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent {
-//            CreateScreen()
-        }
-    }
-}
-
-
     @Composable
     fun RectandleCreate(color: Color,navController : NavController) {
         val context = LocalContext.current
-        val calendar = Calendar.getInstance()
+        var showCalendar by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
 
 
@@ -117,8 +110,6 @@ class CreateOrder : ComponentActivity() {
             }
         }
 
-
-
         // Переменные для хранения текста из полей ввода
         var fullName by remember { mutableStateOf("") }
         var address by remember { mutableStateOf("") }
@@ -128,14 +119,10 @@ class CreateOrder : ComponentActivity() {
         var frontDoor by remember { mutableStateOf("") }
         var inDoor by remember { mutableStateOf("") }
 
-
         Box(
             modifier = Modifier
                 .width(350.dp)
                 .height(732.dp)
-//                .border(
-//                    shape =
-//                )
                 .background(
                     color = color,
                     shape = RoundedCornerShape(20.dp)
@@ -239,33 +226,44 @@ class CreateOrder : ComponentActivity() {
 
                 OutlinedTextField(
                     value = dataOrder,
-                    onValueChange = { /* Ничего не делаем — дата выбирается через диалог */ },
-                    label = { Text(
-                        "Дата доставки",
-                        color = brownTransparent,
-                        style = TextStyle(fontWeight = FontWeight.ExtraBold),
-                        fontSize = 18.sp
-                    ) },
-                    readOnly = true, // Чтобы нельзя было вручную писать
+                    onValueChange = { },
+                    label = {
+                        Text(
+                            "Дата доставки",
+                            color = brownTransparent,
+                            style = TextStyle(fontWeight = FontWeight.ExtraBold),
+                            fontSize = 18.sp
+                        )
+                    },
+                    readOnly = true,
                     shape = RoundedCornerShape(30.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                        .clickable {
-                            // Открываем календарь
-                            DatePickerDialog(
-                                context,
-                                { _, year, month, dayOfMonth ->
-                                    // Когда выбрана дата — обновляем текст
-                                    dataOrder = String.format("%04d-%02d-%02d", year, month + 1, dayOfMonth)
-                                },
-                                calendar.get(Calendar.YEAR),
-                                calendar.get(Calendar.MONTH),
-                                calendar.get(Calendar.DAY_OF_MONTH)
-                            ).show()
+                        .padding(bottom = 16.dp),
+                    trailingIcon = {
+                        IconButton(onClick = { showCalendar = true }) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_calendar),
+                                contentDescription = "Calendar icon",
+                                colorFilter = ColorFilter.tint(buttonColor), // Заменить на нужный цвет
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
+                    }
                 )
-
+                if (showCalendar) {
+                    AlertDialog(
+                        onDismissRequest = { showCalendar = false },
+                        confirmButton = {},
+                        dismissButton = {},
+                        text = {
+                            CustomCalendar(availabilityList = availability) { selectedDate ->
+                                dataOrder = selectedDate
+                                showCalendar = false
+                            }
+                        }
+                    )
+                }
 
                 OutlinedTextField(
                     value = frontDoor,
@@ -324,12 +322,10 @@ class CreateOrder : ComponentActivity() {
                                 val response = NetworkClient.client.newCall(request).execute()
                                 withContext(Dispatchers.Main) {
                                     if (response.isSuccessful) {
-//                                        Toast.makeText(context, "Заказ успешно создан!", Toast.LENGTH_LONG).show()
-                                        // Навигация или очистка полей:
-                                        navController.navigate("home_screen")
+                                        navController.navigate("order_success_screen")
                                     } else {
-                                        println("Ошибка: ${response.code}")
-                                        Toast.makeText(context, "Ошибка: ${response.code}", Toast.LENGTH_LONG).show()
+                                        val errorMessage = JSONObject(response.body?.string() ?: "{}").getString("message")
+                                        Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
                                     }
                                 }
                             } catch (e: Exception) {
@@ -358,12 +354,11 @@ class CreateOrder : ComponentActivity() {
         }
     }
 
-
-
     @Preview(showBackground = true)
     @Composable
     fun PreviewCreateScreen() {
-//        CreateScreen()
+        val navController = rememberNavController()
+        CreateScreen(navController)
     }
 
     @Composable
