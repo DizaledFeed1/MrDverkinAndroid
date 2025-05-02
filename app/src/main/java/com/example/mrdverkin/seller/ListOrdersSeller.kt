@@ -1,5 +1,6 @@
 package com.example.mrdverkin.seller
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.security.NetworkClient
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,67 +62,75 @@ fun OrdersListScreenPreview() {
 }
 
 
+// Функция загрузки заказов
+fun loadOrders(context: Context, onSuccess: (List<OrderItem>) -> Unit) {
+    CoroutineScope(Dispatchers.IO).launch {
+        try {
+            val request = Request.Builder()
+                .url("http://fast-door.ru/api/list/sellerList?page=0&size=10")
+                .get()
+                .build()
+            val response = NetworkClient.client.newCall(request).execute()
+            val body = response.body?.string() ?: ""
+            if (response.isSuccessful) {
+                val json = JSONObject(body)
+                val arr = json.getJSONArray("orders")
+                val list = mutableListOf<OrderItem>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    list += OrderItem(
+                        id = o.getInt("id"),
+                        fullName = o.getString("fullName"),
+                        address = o.getString("address"),
+                        phone = o.getString("phone"),
+                        dateOrder = o.optString("dateOrder", null),
+                        frontDoorQuantity = o.getInt("frontDoorQuantity"),
+                        inDoorQuantity = o.getInt("inDoorQuantity"),
+                        installerName = o.optString("installerName", null),
+                        messageSeller = o.getString("messageSeller"),
+                        userName = o.getString("nickname")
+                    )
+                }
+                // Передаем результат в UI поток
+                withContext(Dispatchers.Main) {
+                    onSuccess(list)
+                }
+            } else {
+                // можно показать Toast
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        context,
+                        "Ошибка загрузки: ${response.code}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "Сеть: ${e.localizedMessage}", Toast.LENGTH_LONG)
+                    .show()
+            }
+        }
+    }
+}
+
 @Composable
 fun OrdersListScreen(navController: NavController) {
-
-    // состояние для списка
     var orders by remember { mutableStateOf<List<OrderItem>>(emptyList()) }
     val context = LocalContext.current
 
-    // при старте экрана подгружаем страницу 1 размера 10
+    // Загрузка при старте
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            try {
-                val request = Request.Builder()
-                    .url("http://fast-door.ru/api/list/sellerList?page=0&size=10")
-                    .get()
-                    .build()
-                val response = NetworkClient.client.newCall(request).execute()
-                val body = response.body?.string() ?: ""
-                if (response.isSuccessful) {
-                    val json = JSONObject(body)
-                    val pages = json.getInt("totalPages")
-                    val arr = json.getJSONArray("orders")
-                    val list = mutableListOf<OrderItem>()
-                    for (i in 0 until arr.length()) {
-                        val o = arr.getJSONObject(i)
-                        list += OrderItem(
-                            id = o.getInt("id"),
-                            fullName = o.getString("fullName"),
-                            address = o.getString("address"),
-                            phone = o.getString("phone"),
-                            dateOrder = o.optString("dateOrder", null),
-                            frontDoorQuantity = o.getInt("frontDoorQuantity"),
-                            inDoorQuantity = o.getInt("inDoorQuantity"),
-                            installerName = o.optString("installerName", null),
-                            messageSeller = o.getString("messageSeller"),
-                            userName = o.getString("nickname")
-                        )
-                    }
-                    withContext(Dispatchers.Main) {
-                        orders = list
-                    }
-                } else {
-                    // можно показать Toast
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Ошибка загрузки: ${response.code}", Toast.LENGTH_LONG).show()
-                    }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Сеть: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+        loadOrders(context) { loadedOrders -> orders = loadedOrders }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Header(navController = navController, color = brownHeader, currentScreen = "list")
         Column(
             modifier = Modifier
-                .weight(1f)                    // займёт всё свободное место
+                .weight(1f)
                 .fillMaxWidth()
-                .background(backgroundCollor), // фон — только этой части
+                .background(backgroundCollor),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -144,13 +154,9 @@ fun OrdersListScreen(navController: NavController) {
                 items(orders) { order ->
                     OrderCard(
                         order = order,
-                        onEdit = { orderId ->
-                            // здесь будет логика редактирования, например:
-                            Toast.makeText(context, "Редактировать заказ $orderId", Toast.LENGTH_SHORT).show()
-                        },
+                        onEdit = { orderId -> /* обработка */ },
                         onDelete = { orderId ->
-                            // здесь будет логика удаления, например:
-                            Toast.makeText(context, "Удалить заказ $orderId", Toast.LENGTH_SHORT).show()
+                            loadOrders(context) { loadedOrders -> orders = loadedOrders }
                         }
                     )
                 }
@@ -172,7 +178,6 @@ fun OrderCard(
         modifier = Modifier
             .width(400.dp)
             .background(Color(0xFFE0E5EC), RoundedCornerShape(10.dp))
-//            .shadow(4.dp, RoundedCornerShape(10.dp))
     ) {
         Column(modifier = Modifier.padding(bottom = 60.dp)) {
             // Заголовок
@@ -180,7 +185,6 @@ fun OrderCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(70.dp)
-//                    .padding(horizontal = 8.dp)
                     .background(Color(0xFF4E3629), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)),
                 contentAlignment = Alignment.Center
             ) {
@@ -249,12 +253,11 @@ fun OrderCard(
 
             Button(
                 onClick = {
-                    // Запускаем корутину для вызова suspend функции
                     scope.launch {
                         deleteOrder(
                             order.id,
                             onSuccess = {
-//                                loadOrders()
+                                onDelete(order.id) // Теперь вызывается обновление в родителе
                                 Toast.makeText(context, "Заказ удалён", Toast.LENGTH_SHORT).show()
                             },
                             onError = { errorMessage ->
@@ -274,6 +277,7 @@ fun OrderCard(
         }
     }
 }
+
 
 suspend fun deleteOrder(orderId: Int, onSuccess: () -> Unit, onError: (String) -> Unit) {
     withContext(Dispatchers.IO) {
@@ -331,5 +335,3 @@ fun InfoRow(label: String, value: String) {
         )
     }
 }
-
-

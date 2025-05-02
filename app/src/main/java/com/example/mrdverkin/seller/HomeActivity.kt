@@ -1,6 +1,8 @@
 package com.example.mrdverkin.seller
 
+import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -119,26 +121,54 @@ fun Header(navController: NavController, color: Color, currentScreen: String) {
                         .clickable {
                             coroutineScope.launch {
                                 try {
-                                    val client = OkHttpClient()
-                                    val emptyBody = "".toRequestBody(null)
-                                    val request = Request.Builder()
-                                        .url("http://fast-door.ru/logout")
-                                        .post(emptyBody) // Пустое тело
-                                        .build()
+                                    Log.d("Logout", "Начинаем выход")
 
-                                    val response = client.newCall(request).execute()
-                                    if (response.isSuccessful) {
+                                    val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+                                    val sessionId = prefs.getString("JSESSIONID", null)
+
+                                    Log.d("Logout", "Считанный JSESSIONID: $sessionId")
+
+                                    if (sessionId == null) {
+                                        Log.e("Logout", "JSESSIONID = null")
                                         withContext(Dispatchers.Main) {
-                                            navController.navigate("login_screen")
+                                            Toast.makeText(context, "Сессия не найдена", Toast.LENGTH_SHORT).show()
                                         }
-                                    } else {
-                                        withContext(Dispatchers.Main) {
-                                            Toast.makeText(context, "Ошибка выхода: ${response.code}", Toast.LENGTH_SHORT).show()
+                                        return@launch
+                                    }
+
+                                    // Перемещаем сетевой запрос в фоновый поток
+                                    withContext(Dispatchers.IO) {
+                                        val client = OkHttpClient()
+                                        val request = Request.Builder()
+                                            .url("http://fast-door.ru/api/logout")
+                                            .addHeader("Cookie", "JSESSIONID=$sessionId")
+                                            .get()
+                                            .build()
+
+                                        Log.d("Logout", "Отправляем запрос...")
+
+                                        val response = client.newCall(request).execute()
+
+                                        Log.d("Logout", "Ответ: ${response.code}")
+
+                                        val bodyString = response.body?.string()
+                                        Log.d("Logout", "Тело ответа: $bodyString")
+
+                                        if (response.isSuccessful) {
+                                            prefs.edit().remove("JSESSIONID").apply()
+                                            withContext(Dispatchers.Main) {
+                                                navController.navigate("login_screen")
+                                            }
+                                        } else {
+                                            withContext(Dispatchers.Main) {
+                                                Toast.makeText(context, "Ошибка выхода: ${response.code}", Toast.LENGTH_SHORT).show()
+                                            }
                                         }
                                     }
                                 } catch (e: Exception) {
+                                    Log.e("Logout", "Исключение: ${e.message}", e)
                                     withContext(Dispatchers.Main) {
-                                        Toast.makeText(context, "Ошибка: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "Ошибка: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                                     }
                                 }
                             }

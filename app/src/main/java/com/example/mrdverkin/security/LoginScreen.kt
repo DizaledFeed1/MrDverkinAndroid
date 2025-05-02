@@ -127,7 +127,6 @@ fun PreviewLoginScreen() {
 }
 
 fun sendLoginRequest(context: Context, username: String, password: String, navController: NavController) {
-    // Создаем JSON объект
     val json = JSONObject()
     json.put("username", username)
     json.put("password", password)
@@ -142,7 +141,6 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
 
     NetworkClient.client.newCall(request).enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) {
-            e.printStackTrace()
             CoroutineScope(Dispatchers.Main).launch {
                 Toast.makeText(context, "Ошибка сети: ${e.message}", Toast.LENGTH_SHORT).show()
             }
@@ -151,8 +149,18 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
         override fun onResponse(call: Call, response: Response) {
             CoroutineScope(Dispatchers.Main).launch {
                 if (response.isSuccessful) {
-                    val responseBody = response.body?.string() // ВАЖНО: .string() можно вызывать только один раз
-                    println("Ответ от сервера: $responseBody") // <-- Теперь реально увидишь ответ сервера
+                    // Извлекаем JSESSIONID из Set-Cookie
+                    val cookies = response.headers("Set-Cookie")
+                    for (cookie in cookies) {
+                        if (cookie.startsWith("JSESSIONID")) {
+                            val sessionId = cookie.substringAfter("JSESSIONID=").substringBefore(";")
+                            // Сохраняем в SharedPreferences
+                            val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+                            prefs.edit().putString("JSESSIONID", sessionId).apply()
+                            break
+                        }
+                    }
+
                     navController.navigate("seller_home")
                 } else {
                     Toast.makeText(context, "Ошибка входа: ${response.code}", Toast.LENGTH_SHORT).show()
@@ -161,4 +169,3 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
         }
     })
 }
-
