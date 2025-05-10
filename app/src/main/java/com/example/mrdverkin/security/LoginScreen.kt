@@ -30,7 +30,6 @@ import java.io.IOException
 private val backgroundCollor = Color(0xFFE9D6C7)
 private val rectangleCollor = Color(0xFFE0E5EC)
 private val buttonColor = Color(0xFF4E3629)
-private val brownTransparent = buttonColor.copy(alpha = 0.6f)
 
 @Composable
 fun LoginScreen(navController: NavController) {
@@ -151,17 +150,33 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
                 if (response.isSuccessful) {
                     // Извлекаем JSESSIONID из Set-Cookie
                     val cookies = response.headers("Set-Cookie")
+                    var role: String? = null
                     for (cookie in cookies) {
                         if (cookie.startsWith("JSESSIONID")) {
                             val sessionId = cookie.substringAfter("JSESSIONID=").substringBefore(";")
                             // Сохраняем в SharedPreferences
                             val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
                             prefs.edit().putString("JSESSIONID", sessionId).apply()
-                            break
                         }
                     }
 
-                    navController.navigate("seller_home")
+                    // Получаем роль пользователя из тела ответа (предположим, что роль возвращается в JSON)
+                    val responseBody = response.body?.string()
+                    val jsonResponse = JSONObject(responseBody)
+                    role = jsonResponse.getString("roles")
+
+                    // Сохраняем роль в SharedPreferences
+                    val sharedPref = context.getSharedPreferences("auth", Context.MODE_PRIVATE)
+                    sharedPref.edit().putBoolean("isLoggedIn", true).apply() // Флаг авторизации
+                    sharedPref.edit().putString("role", role).apply() // Сохраняем роль
+
+                    // Переходим на главный экран в зависимости от роли
+                    if (role == "salespeople") {
+                        navController.navigate("seller_home")
+                    } else {
+                        // Для других ролей можно добавить другие экраны
+                        navController.navigate("other_home")
+                    }
                 } else {
                     Toast.makeText(context, "Ошибка входа: ${response.code}", Toast.LENGTH_SHORT).show()
                 }
