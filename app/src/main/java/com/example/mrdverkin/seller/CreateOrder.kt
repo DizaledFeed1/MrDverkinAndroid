@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -119,7 +120,8 @@ fun RectandleCreate(color: Color, navController: NavController) {
             .fillMaxWidth()
             .background(color = color, shape = RoundedCornerShape(20.dp))
             .padding(16.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .wrapContentWidth(Alignment.CenterHorizontally),  // Центрирование содержимого
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -141,7 +143,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
             onValueChange = { fullName = it },
             label = { InputLabel("ФИО") },
             shape = RoundedCornerShape(30.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            modifier = Modifier
+                .fillMaxWidth(0.9f)  // Ограничение ширины для лучшего выравнивания
+                .padding(bottom = 8.dp)
         )
 
         OutlinedTextField(
@@ -149,7 +153,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
             onValueChange = { address = it },
             label = { InputLabel("Адрес") },
             shape = RoundedCornerShape(30.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .padding(bottom = 8.dp)
         )
 
         OutlinedTextField(
@@ -158,7 +164,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
             label = { InputLabel("Номер телефона") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             shape = RoundedCornerShape(30.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .padding(bottom = 8.dp)
         )
 
         OutlinedTextField(
@@ -166,7 +174,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
             onValueChange = { comment = it },
             label = { InputLabel("Комментарий") },
             shape = RoundedCornerShape(30.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .padding(bottom = 16.dp)
         )
 
         Text(
@@ -181,7 +191,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
             label = { InputLabel("Дата доставки") },
             readOnly = true,
             shape = RoundedCornerShape(30.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .padding(bottom = 16.dp),
             trailingIcon = {
                 IconButton(onClick = { showCalendar = true }) {
                     Image(
@@ -214,7 +226,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
             label = { InputLabel("Кол-во входных дверей") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(30.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .padding(bottom = 16.dp)
         )
 
         OutlinedTextField(
@@ -223,7 +237,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
             label = { InputLabel("Кол-во межкомнатных дверей") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(30.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .padding(bottom = 16.dp)
         )
 
         Button(
@@ -264,7 +280,7 @@ fun RectandleCreate(color: Color, navController: NavController) {
             },
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth(0.9f)
                 .height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
         ) {
@@ -291,7 +307,7 @@ fun CreateScreen(navController: NavController) {
             .fillMaxSize()
             .background(backgroundCollor)
             .padding(16.dp),
-        verticalArrangement = Arrangement.Top,
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         RectandleCreate(rectangleCollor, navController)
