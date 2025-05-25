@@ -116,8 +116,6 @@ fun LoginScreen(navController: NavController) {
     }
 }
 
-
-
 @Preview(showBackground = true)
 @Composable
 fun PreviewLoginScreen() {
@@ -173,6 +171,8 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
                     // Переходим на главный экран в зависимости от роли
                     if (role == "salespeople") {
                         navController.navigate("seller_home")
+                    } else if (role == "administrator") {
+                        navController.navigate("admin_home")
                     } else {
                         // Для других ролей можно добавить другие экраны
                         navController.navigate("other_home")

@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.mrdverkin.dto.OrderItem
+import com.example.mrdverkin.admin.AdminHome
 import com.example.mrdverkin.security.LoginScreen
 import com.example.mrdverkin.seller.CreateScreen
 import com.example.mrdverkin.seller.HomeScreen
@@ -23,7 +23,11 @@ fun AppNavigation() {
     val role = sharedPref.getString("role", "") // Получаем роль пользователя
     val startDestination = if (isLoggedIn) {
         // В зависимости от роли выбираем стартовый экран
-        if (role == "salespeople") "seller_home" else "other_home"
+        when (role) {
+            "salespeople" -> "login_screen"
+            "administrator" -> "login_screen"  // Добавляем проверку на роль administrator
+            else -> "other_home"  // Можно обработать другие роли или случай, если роль не определена
+        }
     } else {
         "login_screen"
     }
@@ -34,6 +38,9 @@ fun AppNavigation() {
         }
         composable("seller_home") {
             HomeScreen(navController)
+        }
+        composable("admin_home") {
+            AdminHome(navController)
         }
         composable ("create_order_screen"){
             CreateScreen(navController)
@@ -46,7 +53,6 @@ fun AppNavigation() {
         }
         composable("edit_order/{orderId}") { backStackEntry ->
             val orderId = backStackEntry.arguments?.getString("orderId")?.toInt() ?: return@composable
-//            val order = getOrderById(orderId) // Реализуйте эту функцию для получения заказа по ID
             EditOrderScreen(navController = navController, orderId = orderId)
         }
     }

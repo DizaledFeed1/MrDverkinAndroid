@@ -251,6 +251,9 @@ fun RectandleCreate(color: Color, navController: NavController) {
                         put("phone", phoneNumber)
                         put("messageSeller", comment)
                         put("dateOrder", dataOrder)
+                        put("doorLimits", JSONObject().apply {
+                            put("limitDate", dataOrder)
+                        })
                         put("frontDoorQuantity", frontDoor.toIntOrNull() ?: 0)
                         put("inDoorQuantity", inDoor.toIntOrNull() ?: 0)
                     }
