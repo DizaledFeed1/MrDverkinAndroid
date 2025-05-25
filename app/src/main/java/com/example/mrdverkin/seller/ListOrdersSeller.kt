@@ -41,6 +41,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.security.NetworkClient
+import com.example.mrdverkin.ui.theme.Header
+import com.example.mrdverkin.ui.theme.HeaderNavItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -117,6 +119,10 @@ fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) ->
 
 @Composable
 fun OrdersListScreen(navController: NavController) {
+    val listOrderItem = listOf(
+        HeaderNavItem("Главная", "seller_home"),
+        HeaderNavItem("Создать заказ", "create_order_screen")
+    )
     var orders by remember { mutableStateOf<List<OrderItem>>(emptyList()) }
     var page by remember { mutableStateOf(0) }
     var totalPages by remember { mutableStateOf(1) } // по умолчанию 1
@@ -131,7 +137,7 @@ fun OrdersListScreen(navController: NavController) {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Header(navController = navController, color = brownHeader, currentScreen = "list")
+        Header(navController = navController, navItems = listOrderItem)
         Column(
             modifier = Modifier
                 .weight(1f)

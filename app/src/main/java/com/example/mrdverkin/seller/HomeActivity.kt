@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.mrdverkin.ui.theme.Header
+import com.example.mrdverkin.ui.theme.HeaderDown
+import com.example.mrdverkin.ui.theme.HeaderNavItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,139 +59,6 @@ class HomeActivity : ComponentActivity() {
 //            HomeScreen()
         }
     }
-}
-
-@Composable
-fun Header(navController: NavController, color: Color, currentScreen: String) {
-    val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(130.dp)
-            .background(color = color)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize(),
-            verticalArrangement = Arrangement.Bottom // Элементы будут выравниваться по низу
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (currentScreen != "home") {
-                    Text(
-                        text = "Главная",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clickable { navController.navigate("seller_home") }
-                            .padding(1.dp)
-                    )
-                }
-                Text(
-                    text = "Создать заказ",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clickable { navController.navigate("create_order_screen") }
-                        .padding(1.dp)
-                )
-                if (currentScreen != "list") {
-                    Text(
-                        text = "Список заказов",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clickable { navController.navigate("list_orders_seller_screen") }
-                            .padding(1.dp)
-                    )
-                }
-                Text(
-                    text = "Выход",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clickable {
-                            coroutineScope.launch {
-                                try {
-                                    Log.d("Logout", "Начинаем выход")
-
-                                    val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
-                                    val sessionId = prefs.getString("JSESSIONID", null)
-
-                                    Log.d("Logout", "Считанный JSESSIONID: $sessionId")
-
-                                    if (sessionId == null) {
-                                        Log.e("Logout", "JSESSIONID = null")
-                                        withContext(Dispatchers.Main) {
-                                            Toast.makeText(context, "Сессия не найдена", Toast.LENGTH_SHORT).show()
-                                        }
-                                        return@launch
-                                    }
-
-                                    // Перемещаем сетевой запрос в фоновый поток
-                                    withContext(Dispatchers.IO) {
-                                        val client = OkHttpClient()
-                                        val request = Request.Builder()
-                                            .url("http://fast-door.ru/api/logout")
-                                            .addHeader("Cookie", "JSESSIONID=$sessionId")
-                                            .get()
-                                            .build()
-
-                                        Log.d("Logout", "Отправляем запрос...")
-
-                                        val response = client.newCall(request).execute()
-
-                                        Log.d("Logout", "Ответ: ${response.code}")
-
-                                        val bodyString = response.body?.string()
-                                        Log.d("Logout", "Тело ответа: $bodyString")
-
-                                        if (response.isSuccessful) {
-                                            prefs.edit().remove("JSESSIONID").apply()
-                                            withContext(Dispatchers.Main) {
-                                                navController.navigate("login_screen")
-                                            }
-                                        } else {
-                                            withContext(Dispatchers.Main) {
-                                                Toast.makeText(context, "Ошибка выхода: ${response.code}", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                    }
-                                } catch (e: Exception) {
-                                    Log.e("Logout", "Исключение: ${e.message}", e)
-                                    withContext(Dispatchers.Main) {
-                                        Toast.makeText(context, "Ошибка: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
-                        }
-                        .padding(1.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun HeaderDown(color: Color) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(130.dp)
-            .background(color = color)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    )
 }
 
 @Composable
@@ -252,9 +122,13 @@ fun PreviewHomeScreen() {
 
 @Composable
 fun HomeScreen(navController: NavController) {
+    val sellerNavItems = listOf(
+        HeaderNavItem("Создать заказ", "create_order_screen"),
+        HeaderNavItem("Список заказов", "list_orders_seller_screen")
+    )
     Column(modifier = Modifier.fillMaxSize()) {
         // 1) Сначала Header
-        Header(navController = navController, color = BrownHeader, currentScreen = "home")
+        Header(navController = navController, navItems = sellerNavItems)
 
         // 2) А контент и фон только в оставшейся области
         Column(

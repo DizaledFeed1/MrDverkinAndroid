@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,6 +30,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 
 
 data class HeaderNavItem(
@@ -38,17 +41,32 @@ data class HeaderNavItem(
 @Composable
 fun Header(
     navController: NavController,
-    color: Color,
     navItems: List<HeaderNavItem>
 ) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    // Получаем ширину экрана в dp
+    val configuration = LocalConfiguration.current
+    val screenWidthDp = configuration.screenWidthDp
+
+    // Количество кнопок (navItems + кнопка "Выход")
+    val buttonsCount = navItems.size + 1
+
+
+    // Выделяем примерный отступ между кнопками, чтобы равномерно распределить их на экране
+    // Допустим, занимаем 80% ширины под кнопки, остальное - отступы
+    val totalButtonsWidthDp = buttonsCount * 120 // грубо 80dp ширина каждой кнопки
+    val freeSpaceDp = (screenWidthDp - totalButtonsWidthDp).coerceAtLeast(0)
+
+    // Отступ между кнопками
+    val spacingDp = if (buttonsCount > 1) freeSpaceDp / (buttonsCount - 1) else 0
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(130.dp)
-            .background(color = color)
+            .background(color = Color(0xFF4E3629))
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(
@@ -57,10 +75,10 @@ fun Header(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                navItems.forEach { item ->
+                navItems.forEachIndexed { index, item ->
                     Text(
                         text = item.label,
                         color = Color.White,
@@ -70,11 +88,16 @@ fun Header(
                             .clickable {
                                 navController.navigate(item.route)
                             }
-                            .padding(1.dp)
+                            .padding(vertical = 1.dp)
+                            .width(120.dp) // фиксируем ширину для расчёта
                     )
+                    if (index != navItems.lastIndex) {
+                        Spacer(modifier = Modifier.width(spacingDp.dp))
+                    }
                 }
 
-                // Захардкоженная кнопка "Выход"
+                Spacer(modifier = Modifier.width(spacingDp.dp))
+
                 Text(
                     text = "Выход",
                     color = Color.White,
@@ -127,4 +150,15 @@ fun Header(
             }
         }
     }
+}
+
+@Composable
+fun HeaderDown(color: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(130.dp)
+            .background(color = color)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    )
 }

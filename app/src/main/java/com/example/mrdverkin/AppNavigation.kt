@@ -2,6 +2,9 @@ package com.example.mrdverkin
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -12,50 +15,95 @@ import com.example.mrdverkin.seller.CreateScreen
 import com.example.mrdverkin.seller.HomeScreen
 import com.example.mrdverkin.seller.OrderSuccessScreen
 import com.example.mrdverkin.seller.OrdersListScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.example.mrdverkin.ui.theme.SplashScreen
+
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-
     val context = LocalContext.current
-    val sharedPref = context.getSharedPreferences("auth", Context.MODE_PRIVATE)
-    val isLoggedIn = sharedPref.getBoolean("isLoggedIn", false)
-    val role = sharedPref.getString("role", "") // Получаем роль пользователя
-    val startDestination = if (isLoggedIn) {
-        // В зависимости от роли выбираем стартовый экран
-        when (role) {
-            "salespeople" -> "login_screen"
-            "administrator" -> "login_screen"  // Добавляем проверку на роль administrator
-            else -> "other_home"  // Можно обработать другие роли или случай, если роль не определена
+
+    // State для хранения результата проверки авторизации
+    var isLoading by remember { mutableStateOf(true) }
+    var isLoggedIn by remember { mutableStateOf(false) }
+    var role by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        // Здесь делаем асинхронный GET запрос к серверу
+        val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+        val sessionId = prefs.getString("JSESSIONID", null)
+
+        if (sessionId == null) {
+            // Если сессии нет — не залогинен
+            isLoggedIn = false
+            isLoading = false
+            return@LaunchedEffect
         }
-    } else {
-        "login_screen"
+
+        val client = OkHttpClient()
+        val request = Request.Builder()
+            .url("http://fast-door.ru/api/check-session") // Пример URL для проверки сессии
+            .addHeader("Cookie", "JSESSIONID=$sessionId")
+            .get()
+            .build()
+
+        try {
+            val response = withContext(Dispatchers.IO) {
+                client.newCall(request).execute()
+            }
+            if (response.isSuccessful) {
+                val bodyString = response.body?.string()
+                if (bodyString != null) {
+                    val json = org.json.JSONObject(bodyString)
+                    val loggedInFromServer = json.getBoolean("loggedIn")
+                    val roleFromServer = json.getString("role")
+
+                    isLoggedIn = loggedInFromServer
+                    role = when (roleFromServer) {
+                        "administrator" -> "administrator"
+                        "salespeople" -> "salespeople"
+                        else -> ""
+                    }
+                }
+            } else {
+                isLoggedIn = false
+            }
+        } catch (e: Exception) {
+            isLoggedIn = false
+        }
+        isLoading = false
     }
 
-    NavHost(navController = navController, startDestination = startDestination) {
-    composable("login_screen") {
-            LoginScreen(navController)
+    if (isLoading) {
+        SplashScreen()
+    } else {
+        val startDestination = if (isLoggedIn) {
+            when (role) {
+                "salespeople" -> "seller_home"
+                "administrator" -> "admin_home"
+                else -> "login_screen"
+            }
+        } else {
+            "login_screen"
         }
-        composable("seller_home") {
-            HomeScreen(navController)
-        }
-        composable("admin_home") {
-            AdminHome(navController)
-        }
-        composable ("create_order_screen"){
-            CreateScreen(navController)
-        }
-        composable ("order_success_screen"){
-            OrderSuccessScreen(navController)
-        }
-        composable ("list_orders_seller_screen"){
-            OrdersListScreen(navController)
-        }
-        composable("edit_order/{orderId}") { backStackEntry ->
-            val orderId = backStackEntry.arguments?.getString("orderId")?.toInt() ?: return@composable
-            EditOrderScreen(navController = navController, orderId = orderId)
+
+        NavHost(navController = navController, startDestination = startDestination) {
+            composable("login_screen") { LoginScreen(navController) }
+            composable("seller_home") { HomeScreen(navController) }
+            composable("admin_home") { AdminHome(navController) }
+            composable("create_order_screen") { CreateScreen(navController) }
+            composable("order_success_screen") { OrderSuccessScreen(navController) }
+            composable("list_orders_seller_screen") { OrdersListScreen(navController) }
+            composable("edit_order/{orderId}") { backStackEntry ->
+                val orderId = backStackEntry.arguments?.getString("orderId")?.toInt() ?: return@composable
+                EditOrderScreen(navController = navController, orderId = orderId)
+            }
         }
     }
 }
-
-

@@ -1,6 +1,6 @@
 package com.example.mrdverkin.admin
 
-import com.example.mrdverkin.seller.Header
+//import com.example.mrdverkin.seller.Header
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.lazy.items
@@ -42,6 +42,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.security.NetworkClient
+import com.example.mrdverkin.ui.theme.Header
+import com.example.mrdverkin.ui.theme.HeaderNavItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -124,6 +126,8 @@ fun AdminHome(navController: NavController) {
     var searchText by remember { mutableStateOf("") }
     val context = LocalContext.current
 
+    val adminNavItems = emptyList<HeaderNavItem>()
+
     // Загрузка при старте
     LaunchedEffect(page) {
         loadOrders(context, page) { loadedOrders, pages ->
@@ -133,7 +137,7 @@ fun AdminHome(navController: NavController) {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Header(navController = navController, color = brownHeader, currentScreen = "list")
+        Header(navController = navController, navItems = adminNavItems)
         Column(
             modifier = Modifier
                 .weight(1f)
