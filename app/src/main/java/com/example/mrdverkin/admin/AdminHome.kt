@@ -267,11 +267,13 @@ fun OrderCard(
 
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 InfoRow("ФИО", order.fullName)
+                InfoRow("Адрес", order.address)
                 InfoRow("Номер", order.phone)
                 InfoRow("Дата", order.dateOrder.toString())
                 InfoRow("Входные двери", "${order.frontDoorQuantity} шт")
                 InfoRow("Межкомнатные двери", "${order.inDoorQuantity} шт")
                 InfoRow("Установщик", order.installerName ?: "—")
+                InfoRow("Магазин", order!!.nickname!!)
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -280,7 +282,7 @@ fun OrderCard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Ваш комментарий",
+                        text = "Комментарий продавца",
                         fontWeight = FontWeight.Bold,
                         color = brownTransparent,
                         fontSize = 16.sp,
@@ -368,7 +370,7 @@ fun sortOrdersByNickname(context: Context, nickname: String, page: Int, onSucces
                         dateOrder = o.optString("dateOrder", null),
                         frontDoorQuantity = o.getInt("frontDoorQuantity"),
                         inDoorQuantity = o.getInt("inDoorQuantity"),
-                        installerName = o.optString("installerName", null),
+                        installerName = o.optString("installerName"),
                         messageSeller = o.getString("messageSeller"),
                         nickname = o.getString("nickname")
                     )
