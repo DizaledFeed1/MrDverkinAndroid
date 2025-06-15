@@ -53,7 +53,7 @@ import com.example.mrdverkin.admin.loadOrders
 import com.example.mrdverkin.admin.sortOrdersByNickname
 import com.example.mrdverkin.dto.AvailabilityDate
 import com.example.mrdverkin.dto.CustomCalendar
-import com.example.mrdverkin.dto.MainInstallerResponse
+//import com.example.mrdverkin.dto.MainInstallerResponse
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.security.NetworkClient
 import com.example.mrdverkin.ui.theme.Header
@@ -91,86 +91,100 @@ fun MainInstallerHome(navController: NavController) {
     val sessionId = prefs.getString("JSESSIONID", null)
     var availability by remember { mutableStateOf<List<AvailabilityDate>>(emptyList()) }
     var installerOptions by remember { mutableStateOf(listOf<String>()) }
-//    val initialComment = order.messageMainInstaller ?: ""
-    var comment by remember { mutableStateOf("") }
+//    var comment by remember { mutableStateOf("") }
+//
+//    var expanded by remember { mutableStateOf(false) }
+//    var selectedInstaller by remember { mutableStateOf("") }
 
-    var expanded by remember { mutableStateOf(false) }
-    var selectedInstaller by remember { mutableStateOf("") }
-//    var selectedInstaller by remember { mutableStateOf(order.installerName ?: "") }
+    var selectedInstallers by remember { mutableStateOf(mutableMapOf<Int, String>()) }
+    var comments by remember { mutableStateOf(mutableMapOf<Int, String>()) }
+    var expandedDropdowns by remember { mutableStateOf(mutableMapOf<Int, Boolean>()) }
 
 
     val mainInstallerNavItems = listOf(
-        HeaderNavItem("Установщики", "create_order_screen"),
+        HeaderNavItem("Установщики", "list_installers_screen"),
         HeaderNavItem("Список заказов", "list_orders_seller_screen")
     )
 
-    LaunchedEffect(Unit) {
-        scope.launch(Dispatchers.IO) {
-            val request = Request.Builder()
-                .url("http://fast-door.ru/api/mainInstaller")
-                .addHeader("Cookie", "JSESSIONID=$sessionId")
-                .get()
-                .build()
-
+    // Функция для загрузки данных
+    suspend fun loadData() {
+        withContext(Dispatchers.IO) {
             try {
+                val request = Request.Builder()
+                    .url("http://fast-door.ru/api/mainInstaller")
+                    .addHeader("Cookie", "JSESSIONID=$sessionId")
+                    .get()
+                    .build()
+
                 val resp = NetworkClient.client.newCall(request).execute()
                 val body = resp.body?.string()
 
-                withContext(Dispatchers.Main) {
-                    if (resp.isSuccessful && body != null) {
-                        val json = JSONObject(body)
+                if (resp.isSuccessful && body != null) {
+                    val json = JSONObject(body)
 
-                        // Устанавливаем доступные даты
-                        val datesArr = json.getJSONArray("availabilityList")
-                        availability = List(datesArr.length()) { i ->
-                            datesArr.getJSONObject(i).run {
-                                AvailabilityDate(
-                                    date = getString("date"),
-                                    frontDoorQuantity = getInt("frontDoorQuantity"),
-                                    inDoorQuantity = getInt("inDoorQuantity")
-                                )
-                            }
+                    val datesArr = json.getJSONArray("availabilityList")
+                    val newAvailability = List(datesArr.length()) { i ->
+                        datesArr.getJSONObject(i).run {
+                            AvailabilityDate(
+                                date = getString("date"),
+                                frontDoorQuantity = getInt("frontDoorQuantity"),
+                                inDoorQuantity = getInt("inDoorQuantity")
+                            )
                         }
+                    }
 
-                        // Парсим заказы
-                        val ordersArr = json.getJSONArray("orders")
-                        orders = List(ordersArr.length()) { i ->
-                            ordersArr.getJSONObject(i).run {
-                                OrderItem(
-                                    id = getInt("id"),
-                                    fullName = getString("fullName"),
-                                    phone = getString("phone"),
-                                    address = getString("address"),
-                                    messageSeller = optString("messageSeller", ""),
-                                    frontDoorQuantity = getInt("frontDoorQuantity"),
-                                    inDoorQuantity = getInt("inDoorQuantity"),
-                                    installerName = optString("installerName", null),
-                                    messageMainInstaller = run {
-                                        val rawMessage = optString("messageMainInstaller", "")
-                                        if (rawMessage == "null") "" else rawMessage
-                                    },
-                                    dateOrder = getString("dateOrder"),
-                                    nickname = getString("nickname")
-                                )
-                            }
+                    val ordersArr = json.getJSONArray("orders")
+                    val newOrders = List(ordersArr.length()) { i ->
+                        ordersArr.getJSONObject(i).run {
+                            OrderItem(
+                                id = getInt("id"),
+                                fullName = getString("fullName"),
+                                phone = getString("phone"),
+                                address = getString("address"),
+                                messageSeller = optString("messageSeller", ""),
+                                frontDoorQuantity = getInt("frontDoorQuantity"),
+                                inDoorQuantity = getInt("inDoorQuantity"),
+                                installerName = optString("installerName", null),
+                                messageMainInstaller = run {
+                                    val rawMessage = optString("messageMainInstaller", "")
+                                    if (rawMessage == "null") "" else rawMessage
+                                },
+                                dateOrder = getString("dateOrder"),
+                                nickname = getString("nickname")
+                            )
                         }
+                    }
 
-                        val instArr = json.getJSONArray("installers")
-                        val parsedInstallers = List(instArr.length()) { i ->
-                            instArr.getJSONObject(i).getString("fullName")
-                        }
-                        installerOptions = parsedInstallers
+                    val instArr = json.getJSONArray("installers")
+                    val newInstallers = List(instArr.length()) { i ->
+                        instArr.getJSONObject(i).getString("fullName")
+                    }
 
-                    } else {
+                    withContext(Dispatchers.Main) {
+                        availability = newAvailability
+                        orders = newOrders
+                        installerOptions = newInstallers
+                    }
+                } else {
+                    withContext(Dispatchers.Main) {
                         Toast.makeText(context, "Ошибка ${resp.code}", Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Ошибка сети: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        "Ошибка сети: ${e.localizedMessage}",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
+    }
+
+
+    LaunchedEffect(Unit) {
+        loadData()
     }
 
     LazyColumn(
@@ -288,9 +302,15 @@ fun MainInstallerHome(navController: NavController) {
                                     color = brownHeader
                                 )
 
+                                val expanded = expandedDropdowns[order.id] ?: false
+                                val selectedInstaller = selectedInstallers[order.id] ?: ""
+
                                 ExposedDropdownMenuBox(
                                     expanded = expanded,
-                                    onExpandedChange = { expanded = !expanded }
+                                    onExpandedChange = {
+                                        expandedDropdowns = expandedDropdowns.toMutableMap()
+                                            .also { it[order.id] = !expanded }
+                                    }
                                 ) {
                                     TextField(
                                         value = selectedInstaller,
@@ -312,14 +332,21 @@ fun MainInstallerHome(navController: NavController) {
                                     )
                                     ExposedDropdownMenu(
                                         expanded = expanded,
-                                        onDismissRequest = { expanded = false }
+                                        onDismissRequest = {
+                                            expandedDropdowns = expandedDropdowns.toMutableMap()
+                                                .also { it[order.id] = false }
+                                        }
                                     ) {
                                         installerOptions.forEach { option ->
                                             DropdownMenuItem(
                                                 text = { Text(option) },
                                                 onClick = {
-                                                    selectedInstaller = option
-                                                    expanded = false
+                                                    selectedInstallers =
+                                                        selectedInstallers.toMutableMap()
+                                                            .also { it[order.id] = option }
+                                                    expandedDropdowns =
+                                                        expandedDropdowns.toMutableMap()
+                                                            .also { it[order.id] = false }
                                                 }
                                             )
                                         }
@@ -339,14 +366,28 @@ fun MainInstallerHome(navController: NavController) {
                                     modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(text = "В: ${order.frontDoorQuantity}", fontWeight = FontWeight.Bold, color = brownHeader ,fontSize = 18.sp, modifier = Modifier.padding(end = 16.dp))
-                                    Text(text = "М: ${order.inDoorQuantity}", fontWeight = FontWeight.Bold, color = brownHeader, fontSize = 18.sp)
+                                    Text(
+                                        text = "В: ${order.frontDoorQuantity}",
+                                        fontWeight = FontWeight.Bold,
+                                        color = brownHeader,
+                                        fontSize = 18.sp,
+                                        modifier = Modifier.padding(end = 16.dp)
+                                    )
+                                    Text(
+                                        text = "М: ${order.inDoorQuantity}",
+                                        fontWeight = FontWeight.Bold,
+                                        color = brownHeader,
+                                        fontSize = 18.sp
+                                    )
                                 }
 
                                 // Комментарий справа
                                 TextField(
-                                    value = comment,
-                                    onValueChange = { comment = it },
+                                    value = comments[order.id] ?: "",
+                                    onValueChange = { newValue ->
+                                        comments =
+                                            comments.toMutableMap().also { it[order.id] = newValue }
+                                    },
                                     placeholder = { Text("Комментарий") },
                                     modifier = Modifier
                                         .weight(2f)
@@ -357,61 +398,73 @@ fun MainInstallerHome(navController: NavController) {
                             Spacer(modifier = Modifier.height(16.dp))
 
                             // Кнопка Подтвердить
-                                    Button(
-                                        onClick = {
-                                            if (selectedInstaller.isBlank()) {
-                                                Toast.makeText(context, "Выберите установщика", Toast.LENGTH_SHORT).show()
-                                                return@Button
+                            Button(
+                                onClick = {
+                                    val selectedInstaller = selectedInstallers[order.id] ?: ""
+                                    val comment = comments[order.id] ?: ""
+                                    if (selectedInstaller.isBlank()) {
+                                        Toast.makeText(
+                                            context,
+                                            "Выберите установщика",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        return@Button
+                                    }
+
+                                    scope.launch(Dispatchers.IO) {
+                                        try {
+                                            val json = JSONObject().apply {
+                                                put("orderId", order.id)
+                                                put("installerFullName", selectedInstaller)
+                                                put("installerComment", comment)
                                             }
 
-                                            scope.launch(Dispatchers.IO) {
-                                                try {
-                                                    val json = JSONObject().apply {
-                                                        put("orderId", order.id)
-                                                        put("installerFullName", selectedInstaller)
-                                                        put("installerComment", comment)
-                                                    }
+                                            val mediaType =
+                                                "application/json; charset=utf-8".toMediaType()
+                                            val body = json.toString().toRequestBody(mediaType)
 
-                                                    val mediaType = "application/json; charset=utf-8".toMediaType()
-                                                    val body = json.toString().toRequestBody(mediaType)
+                                            val request = Request.Builder()
+                                                .url("http://fast-door.ru/api/mainInstaller")
+                                                .post(body)
+                                                .addHeader("accept", "*/*")
+                                                .addHeader("Content-Type", "application/json")
+                                                .addHeader("Cookie", "JSESSIONID=$sessionId")
+                                                .build()
 
-                                                    val request = Request.Builder()
-                                                        .url("http://fast-door.ru/api/mainInstaller")
-                                                        .post(body)
-                                                        .addHeader("accept", "*/*")
-                                                        .addHeader("Content-Type", "application/json")
-                                                        .addHeader("Cookie", "JSESSIONID=$sessionId")
-                                                        .build()
+                                            val response =
+                                                NetworkClient.client.newCall(request).execute()
 
-                                                    val response = NetworkClient.client.newCall(request).execute()
-
-                                                    withContext(Dispatchers.Main) {
-                                                        if (response.isSuccessful) {
-                                                            Toast.makeText(
-                                                                context,
-                                                                "Заказ ${order.id} подтверждён для $selectedInstaller",
-                                                                Toast.LENGTH_SHORT
-                                                            ).show()
-                                                        } else {
-                                                            Toast.makeText(
-                                                                context,
-                                                                "Ошибка сервера: ${response.code}",
-                                                                Toast.LENGTH_SHORT
-                                                            ).show()
-                                                        }
-                                                    }
-                                                } catch (e: Exception) {
-                                                    withContext(Dispatchers.Main) {
-                                                        Toast.makeText(context, "Ошибка сети: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                                                    }
+                                            withContext(Dispatchers.Main) {
+                                                if (response.isSuccessful) {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Заказ ${order.id} подтверждён для $selectedInstaller",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                } else {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Ошибка сервера: ${response.code}",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
                                                 }
                                             }
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.buttonColors(containerColor = brownHeader)
-                                    ) {
-                                        Text("Подтвердить", color = Color.White)
+                                        } catch (e: Exception) {
+                                            withContext(Dispatchers.Main) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Ошибка сети: ${e.localizedMessage}",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        }
                                     }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = brownHeader)
+                            ) {
+                                Text("Подтвердить", color = Color.White)
+                            }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                     }
@@ -419,7 +472,6 @@ fun MainInstallerHome(navController: NavController) {
                 }
             }
         }
-
     }
 }
 

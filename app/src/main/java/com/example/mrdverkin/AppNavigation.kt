@@ -21,6 +21,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.example.mrdverkin.mainInstaller.ListInstallers
 import com.example.mrdverkin.mainInstaller.MainInstallerHome
 import com.example.mrdverkin.ui.theme.SplashScreen
 
@@ -108,6 +109,7 @@ fun AppNavigation() {
                 val orderId = backStackEntry.arguments?.getString("orderId")?.toInt() ?: return@composable
                 EditOrderScreen(navController = navController, orderId = orderId)
             }
+            composable("list_installers_screen") { ListInstallers() }
         }
     }
 }
