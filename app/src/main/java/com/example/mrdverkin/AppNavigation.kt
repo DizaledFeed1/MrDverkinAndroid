@@ -21,6 +21,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.example.mrdverkin.mainInstaller.MainInstallerHome
 import com.example.mrdverkin.ui.theme.SplashScreen
 
 
@@ -68,6 +69,7 @@ fun AppNavigation() {
                     role = when (roleFromServer) {
                         "administrator" -> "administrator"
                         "salespeople" -> "salespeople"
+                        "main" -> "main"
                         else -> ""
                     }
                 }
@@ -87,6 +89,7 @@ fun AppNavigation() {
             when (role) {
                 "salespeople" -> "seller_home"
                 "administrator" -> "admin_home"
+                "main" -> "main_installer_home"
                 else -> "login_screen"
             }
         } else {
@@ -97,6 +100,7 @@ fun AppNavigation() {
             composable("login_screen") { LoginScreen(navController) }
             composable("seller_home") { HomeScreen(navController) }
             composable("admin_home") { AdminHome(navController) }
+            composable("main_installer_home"){ MainInstallerHome(navController) }
             composable("create_order_screen") { CreateScreen(navController) }
             composable("order_success_screen") { OrderSuccessScreen(navController) }
             composable("list_orders_seller_screen") { OrdersListScreen(navController) }

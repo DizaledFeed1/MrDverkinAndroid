@@ -46,6 +46,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("com.himanshoe:kalendar:1.3.1")
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.4.0")
+    implementation("androidx.compose.material3:material3:1.2.1")
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
 

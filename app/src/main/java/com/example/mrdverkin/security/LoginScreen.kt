@@ -173,6 +173,8 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
                         navController.navigate("seller_home")
                     } else if (role == "administrator") {
                         navController.navigate("admin_home")
+                    } else if (role == "main") {
+                        navController.navigate("main_installer_home")
                     } else {
                         // Для других ролей можно добавить другие экраны
                         navController.navigate("other_home")

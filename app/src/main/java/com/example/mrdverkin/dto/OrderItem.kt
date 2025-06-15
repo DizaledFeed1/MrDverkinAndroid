@@ -47,6 +47,19 @@ interface OrderApi {
 
 }
 
+data class MainInstallerResponse(
+    val installers: List<Installer>,
+    val orders: List<OrderItem>,
+    val availabilityList: List<AvailabilityDate>,
+    val currentPage: Int,
+    val totalPages: Int
+)
+
+data class Installer(
+    val id: Int,
+    val fullName: String,
+    val phone: String
+)
 
 
 
