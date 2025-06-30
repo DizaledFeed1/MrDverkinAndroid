@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -68,6 +69,28 @@ private val brownTransparent = buttonColor.copy(alpha = 0.6f)
 @Composable
 fun RectandleCreate(color: Color, navController: NavController) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val screenWidthDp = configuration.screenWidthDp
+
+    // Адаптивные размеры
+    val baseFontSize = when {
+        screenWidthDp < 360 -> 14.sp
+        screenWidthDp < 480 -> 16.sp
+        else -> 18.sp
+    }
+    val smallFontSize = baseFontSize * 0.8f
+    val labelFontSize = baseFontSize * 0.9f
+    val paddingHorizontal = when {
+        screenWidthDp < 360 -> 12.dp
+        screenWidthDp < 480 -> 16.dp
+        else -> 20.dp
+    }
+    val elementWidthFraction = when {
+        screenWidthDp < 360 -> 0.95f
+        screenWidthDp < 480 -> 0.9f
+        else -> 0.85f
+    }
+
     var showCalendar by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var availability by remember { mutableStateOf<List<AvailabilityDate>>(emptyList()) }
@@ -126,20 +149,24 @@ fun RectandleCreate(color: Color, navController: NavController) {
         modifier = Modifier
             .fillMaxWidth()
             .background(color = color, shape = RoundedCornerShape(20.dp))
-            .padding(16.dp)
+            .padding(paddingHorizontal)
             .verticalScroll(rememberScrollState())
-            .wrapContentWidth(Alignment.CenterHorizontally),  // Центрирование содержимого
+            .wrapContentWidth(Alignment.CenterHorizontally),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = "Заполните данные о заказе",
-            style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = buttonColor),
+            fontSize = baseFontSize,
+            fontWeight = FontWeight.Bold,
+            color = buttonColor,
             modifier = Modifier.padding(bottom = 22.dp)
         )
 
         Text(
             text = "Данные заказчика",
-            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = buttonColor),
+            fontSize = labelFontSize,
+            fontWeight = FontWeight.SemiBold,
+            color = buttonColor,
             modifier = Modifier
                 .align(Alignment.Start)
                 .padding(bottom = 8.dp)
@@ -148,58 +175,64 @@ fun RectandleCreate(color: Color, navController: NavController) {
         OutlinedTextField(
             value = fullName,
             onValueChange = { fullName = it },
-            label = { InputLabel("ФИО") },
+            label = { InputLabel("ФИО", fontSize = labelFontSize) },
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)  // Ограничение ширины для лучшего выравнивания
-                .padding(bottom = 8.dp)
+                .fillMaxWidth(elementWidthFraction)
+                .padding(bottom = 8.dp),
+            textStyle = TextStyle(fontSize = baseFontSize)
         )
 
         OutlinedTextField(
             value = address,
             onValueChange = { address = it },
-            label = { InputLabel("Адрес") },
+            label = { InputLabel("Адрес", fontSize = labelFontSize) },
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .padding(bottom = 8.dp)
+                .fillMaxWidth(elementWidthFraction)
+                .padding(bottom = 8.dp),
+            textStyle = TextStyle(fontSize = baseFontSize)
         )
 
         OutlinedTextField(
             value = phoneNumber,
             onValueChange = { phoneNumber = it },
-            label = { InputLabel("Номер телефона") },
+            label = { InputLabel("Номер телефона", fontSize = labelFontSize) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .padding(bottom = 8.dp)
+                .fillMaxWidth(elementWidthFraction)
+                .padding(bottom = 8.dp),
+            textStyle = TextStyle(fontSize = baseFontSize)
         )
 
         OutlinedTextField(
             value = comment,
             onValueChange = { comment = it },
-            label = { InputLabel("Комментарий") },
+            label = { InputLabel("Комментарий", fontSize = labelFontSize) },
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .padding(bottom = 16.dp)
+                .fillMaxWidth(elementWidthFraction)
+                .padding(bottom = 16.dp),
+            textStyle = TextStyle(fontSize = baseFontSize)
         )
 
         Text(
             text = "Прочие данные",
-            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = buttonColor),
+            fontSize = labelFontSize,
+            fontWeight = FontWeight.SemiBold,
+            color = buttonColor,
             modifier = Modifier.align(Alignment.Start).padding(bottom = 8.dp)
         )
 
         OutlinedTextField(
             value = dataOrder,
             onValueChange = { },
-            label = { InputLabel("Дата доставки") },
+            label = { InputLabel("Дата доставки", fontSize = labelFontSize) },
             readOnly = true,
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
+                .fillMaxWidth(elementWidthFraction)
                 .padding(bottom = 16.dp),
             trailingIcon = {
                 IconButton(onClick = { showCalendar = true }) {
@@ -207,10 +240,11 @@ fun RectandleCreate(color: Color, navController: NavController) {
                         painter = painterResource(id = R.drawable.ic_calendar),
                         contentDescription = "Calendar icon",
                         colorFilter = ColorFilter.tint(buttonColor),
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size((baseFontSize.value * 1.5).dp)
                     )
                 }
-            }
+            },
+            textStyle = TextStyle(fontSize = baseFontSize)
         )
 
         if (showCalendar) {
@@ -232,22 +266,22 @@ fun RectandleCreate(color: Color, navController: NavController) {
         OutlinedTextField(
             value = frontDoor,
             onValueChange = { frontDoor = it.filter { it.isDigit() } },
-            label = { InputLabel("Кол-во входных дверей") },
+            label = { InputLabel("Кол-во входных дверей",fontSize = labelFontSize) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
+                .fillMaxWidth(elementWidthFraction)
                 .padding(bottom = 16.dp)
         )
 
         OutlinedTextField(
             value = inDoor,
             onValueChange = { inDoor = it.filter { it.isDigit() } },
-            label = { InputLabel("Кол-во межкомнатных дверей") },
+            label = { InputLabel("Кол-во межкомнатных дверей",fontSize = labelFontSize) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
+                .fillMaxWidth(elementWidthFraction)
                 .padding(bottom = 16.dp)
         )
 
@@ -292,25 +326,27 @@ fun RectandleCreate(color: Color, navController: NavController) {
             },
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
+                .fillMaxWidth(elementWidthFraction)
                 .height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
         ) {
             Text(
                 text = "Подтвердить заказ",
-                style = TextStyle(fontSize = 18.sp, color = backgroundCollor)
+                fontSize = baseFontSize,
+                color = backgroundCollor
             )
         }
     }
 }
 
 @Composable
-fun InputLabel(text: String) = Text(
-    text,
+fun InputLabel(text: String, fontSize: androidx.compose.ui.unit.TextUnit) = Text(
+    text = text,
     color = brownTransparent,
-    fontSize = 18.sp,
+    fontSize = fontSize,
     fontWeight = FontWeight.ExtraBold
 )
+
 @Composable
 fun CreateScreen(navController: NavController) {
     Column(

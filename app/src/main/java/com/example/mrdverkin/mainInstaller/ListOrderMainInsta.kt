@@ -122,7 +122,7 @@ fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) ->
 fun OrdersListMainScreen(navController: NavController) {
     val listOrderItem = listOf(
         HeaderNavItem("Главная", "main_installer_home"),
-        HeaderNavItem("Установщики", "create_order_screen")
+        HeaderNavItem("Установщики", "list_installers_screen")
     )
     var orders by remember { mutableStateOf<List<OrderItem>>(emptyList()) }
     var page by remember { mutableStateOf(0) }
