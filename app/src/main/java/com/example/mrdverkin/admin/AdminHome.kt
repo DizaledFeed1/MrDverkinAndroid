@@ -70,7 +70,7 @@ fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) ->
     CoroutineScope(Dispatchers.IO).launch {
         try {
             val request = Request.Builder()
-                .url("http://fast-door.ru/api/list/adminList?page=$page&size=10")
+                .url("https://fast-door.ru/api/list/adminList?page=$page&size=10")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()
@@ -354,7 +354,7 @@ fun sortOrdersByNickname(context: Context, nickname: String, page: Int, onSucces
     CoroutineScope(Dispatchers.IO).launch {
         try {
             val request = Request.Builder()
-                .url("http://fast-door.ru/api/list/sort?nickname=$nickname&page=$page&size=10")
+                .url("https://fast-door.ru/api/list/sort?nickname=$nickname&page=$page&size=10")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()

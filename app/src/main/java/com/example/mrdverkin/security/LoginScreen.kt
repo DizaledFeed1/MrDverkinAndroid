@@ -1,5 +1,6 @@
 package com.example.mrdverkin.security
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +33,7 @@ private val backgroundCollor = Color(0xFFE9D6C7)
 private val rectangleCollor = Color(0xFFE0E5EC)
 private val buttonColor = Color(0xFF4E3629)
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun LoginScreen(navController: NavController) {
     val context = LocalContext.current
@@ -42,28 +45,32 @@ fun LoginScreen(navController: NavController) {
             .fillMaxSize()
             .background(backgroundCollor)
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            contentAlignment = Alignment.Center
         ) {
-            // Прямоугольник для полей
+            val maxFormWidth = 400.dp
+            val formWidth = if (maxWidth < maxFormWidth) maxWidth else maxFormWidth
+
+            // Адаптивный размер шрифта для заголовка
+            val titleFontSize = (formWidth.value * 0.12f).coerceIn(18f, 32f).sp
+
             Box(
                 modifier = Modifier
+                    .width(formWidth)
                     .background(rectangleCollor, shape = MaterialTheme.shapes.medium)
                     .padding(24.dp)
-                    .fillMaxWidth()
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = "Вход",
-                        style = MaterialTheme.typography.headlineMedium,
+                        fontSize = titleFontSize,
                         color = buttonColor,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -99,17 +106,15 @@ fun LoginScreen(navController: NavController) {
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp) // Устанавливаем высоту кнопки
-                            .padding(horizontal = 16.dp), // Устанавливаем горизонтальные отступы
-                        colors = ButtonDefaults.buttonColors(containerColor = buttonColor) // Используем containerColor
+                            .height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
                     ) {
                         Text(
                             text = "Войти",
-                            color = Color.White, // Белый цвет текста
+                            color = Color.White,
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
-
                 }
             }
         }
@@ -132,13 +137,14 @@ fun sendLoginRequest(context: Context, username: String, password: String, navCo
         .toRequestBody("application/json; charset=utf-8".toMediaType())
 
     val request = Request.Builder()
-        .url("http://fast-door.ru/api/login")
+        .url("https://fast-door.ru/api/login")
         .post(requestBody)
         .build()
 
     NetworkClient.client.newCall(request).enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) {
             CoroutineScope(Dispatchers.Main).launch {
+                print(e.message)
                 Toast.makeText(context, "Ошибка сети: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }

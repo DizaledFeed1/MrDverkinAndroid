@@ -91,10 +91,7 @@ fun MainInstallerHome(navController: NavController) {
     val sessionId = prefs.getString("JSESSIONID", null)
     var availability by remember { mutableStateOf<List<AvailabilityDate>>(emptyList()) }
     var installerOptions by remember { mutableStateOf(listOf<String>()) }
-//    var comment by remember { mutableStateOf("") }
-//
-//    var expanded by remember { mutableStateOf(false) }
-//    var selectedInstaller by remember { mutableStateOf("") }
+
 
     var selectedInstallers by remember { mutableStateOf(mutableMapOf<Int, String>()) }
     var comments by remember { mutableStateOf(mutableMapOf<Int, String>()) }
@@ -103,7 +100,7 @@ fun MainInstallerHome(navController: NavController) {
 
     val mainInstallerNavItems = listOf(
         HeaderNavItem("Установщики", "list_installers_screen"),
-        HeaderNavItem("Список заказов", "list_orders_seller_screen")
+        HeaderNavItem("Список заказов", "list_orders_main_screen")
     )
 
     // Функция для загрузки данных
@@ -111,7 +108,7 @@ fun MainInstallerHome(navController: NavController) {
         withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder()
-                    .url("http://fast-door.ru/api/mainInstaller")
+                    .url("https://fast-door.ru/api/mainInstaller")
                     .addHeader("Cookie", "JSESSIONID=$sessionId")
                     .get()
                     .build()
@@ -128,7 +125,8 @@ fun MainInstallerHome(navController: NavController) {
                             AvailabilityDate(
                                 date = getString("date"),
                                 frontDoorQuantity = getInt("frontDoorQuantity"),
-                                inDoorQuantity = getInt("inDoorQuantity")
+                                inDoorQuantity = getInt("inDoorQuantity"),
+                                available = getString("available").toBoolean()
                             )
                         }
                     }
@@ -202,7 +200,7 @@ fun MainInstallerHome(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(backgroundCollor)
-                    .padding(top = 40.dp)
+                    .padding(top = 20.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -211,7 +209,7 @@ fun MainInstallerHome(navController: NavController) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.9f)
-                            .height((0.35f * LocalContext.current.resources.displayMetrics.heightPixels / LocalContext.current.resources.displayMetrics.density).dp)
+                            .height((0.4f * LocalContext.current.resources.displayMetrics.heightPixels / LocalContext.current.resources.displayMetrics.density).dp)
                             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                             .background(bacgroundBox)
                             .padding(0.dp)
@@ -319,7 +317,7 @@ fun MainInstallerHome(navController: NavController) {
                                         placeholder = {
                                             Text(
                                                 text = "Установщик",
-                                                style = TextStyle(fontSize = 15.sp) // уменьшенный размер шрифта
+                                                style = TextStyle(fontSize = 15.sp)
                                             )
                                         },
                                         trailingIcon = {
@@ -424,7 +422,7 @@ fun MainInstallerHome(navController: NavController) {
                                             val body = json.toString().toRequestBody(mediaType)
 
                                             val request = Request.Builder()
-                                                .url("http://fast-door.ru/api/mainInstaller")
+                                                .url("https://fast-door.ru/api/mainInstaller")
                                                 .post(body)
                                                 .addHeader("accept", "*/*")
                                                 .addHeader("Content-Type", "application/json")

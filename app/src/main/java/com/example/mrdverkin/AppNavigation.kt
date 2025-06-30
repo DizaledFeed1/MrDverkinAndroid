@@ -21,8 +21,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.mrdverkin.mainInstaller.AddInstallerScreen
+import com.example.mrdverkin.mainInstaller.EditInstallerScreen
 import com.example.mrdverkin.mainInstaller.ListInstallers
 import com.example.mrdverkin.mainInstaller.MainInstallerHome
+import com.example.mrdverkin.mainInstaller.OrdersListMainScreen
 import com.example.mrdverkin.ui.theme.SplashScreen
 
 
@@ -50,7 +55,7 @@ fun AppNavigation() {
 
         val client = OkHttpClient()
         val request = Request.Builder()
-            .url("http://fast-door.ru/api/check-session") // Пример URL для проверки сессии
+            .url("https://fast-door.ru/api/check-session") // Пример URL для проверки сессии
             .addHeader("Cookie", "JSESSIONID=$sessionId")
             .get()
             .build()
@@ -105,11 +110,34 @@ fun AppNavigation() {
             composable("create_order_screen") { CreateScreen(navController) }
             composable("order_success_screen") { OrderSuccessScreen(navController) }
             composable("list_orders_seller_screen") { OrdersListScreen(navController) }
+            composable("list_orders_main_screen") { OrdersListMainScreen(navController) }
             composable("edit_order/{orderId}") { backStackEntry ->
                 val orderId = backStackEntry.arguments?.getString("orderId")?.toInt() ?: return@composable
                 EditOrderScreen(navController = navController, orderId = orderId)
             }
-            composable("list_installers_screen") { ListInstallers() }
+            composable("list_installers_screen") { ListInstallers(navController) }
+            composable("add_installer_screen") {
+                AddInstallerScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+            composable(
+                route = "edit_installer_screen/{id}/{fullName}/{phone}",
+                arguments = listOf(
+                    navArgument("id") { type = NavType.IntType },
+                    navArgument("fullName") { type = NavType.StringType },
+                    navArgument("phone") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getInt("id") ?: 0
+                val fullName = backStackEntry.arguments?.getString("fullName") ?: ""
+                val phone = backStackEntry.arguments?.getString("phone") ?: ""
+
+                EditInstallerScreen(id, fullName, phone, onBack = { navController.popBackStack() })
+            }
+
         }
     }
 }

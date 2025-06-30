@@ -29,17 +29,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import com.example.mrdverkin.dto.AvailabilityDate
 import com.example.mrdverkin.dto.CustomCalendar
@@ -72,7 +78,7 @@ fun RectandleCreate(color: Color, navController: NavController) {
     LaunchedEffect(Unit) {
         scope.launch(Dispatchers.IO) {
             val request = Request.Builder()
-                .url("http://fast-door.ru/api/orders/create")
+                .url("https://fast-door.ru/api/orders/create")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()
@@ -91,7 +97,8 @@ fun RectandleCreate(color: Color, navController: NavController) {
                                 AvailabilityDate(
                                     date = item.getString("date"),
                                     frontDoorQuantity = item.getInt("frontDoorQuantity"),
-                                    inDoorQuantity = item.getInt("inDoorQuantity")
+                                    inDoorQuantity = item.getInt("inDoorQuantity"),
+                                    available = item.getString("available").toBoolean()
                                 )
                             )
                         }
@@ -207,18 +214,20 @@ fun RectandleCreate(color: Color, navController: NavController) {
         )
 
         if (showCalendar) {
-            AlertDialog(
-                onDismissRequest = { showCalendar = false },
-                confirmButton = {},
-                dismissButton = {},
-                text = {
-                    CustomCalendar(availabilityList = availability) { selectedDate ->
+            Dialog(onDismissRequest = { showCalendar = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth(0.9f)
+                    .fillMaxHeight(0.5f)
+                    .background(Color.White)
+                ){
+                    CustomCalendar(availabilityList = availability) {selectedDate ->
                         dataOrder = selectedDate
-                        showCalendar = false
-                    }
+                        showCalendar = false}
                 }
-            )
+            }
         }
+
 
         OutlinedTextField(
             value = frontDoor,
@@ -260,7 +269,7 @@ fun RectandleCreate(color: Color, navController: NavController) {
                     val mediaType = "application/json; charset=utf-8".toMediaType()
                     val body = json.toString().toRequestBody(mediaType)
                     val request = Request.Builder()
-                        .url("http://fast-door.ru/api/orders/create")
+                        .url("https://fast-door.ru/api/orders/create")
                         .addHeader("Cookie", "JSESSIONID=$sessionId")
                         .post(body)
                         .build()
@@ -302,7 +311,6 @@ fun InputLabel(text: String) = Text(
     fontSize = 18.sp,
     fontWeight = FontWeight.ExtraBold
 )
-
 @Composable
 fun CreateScreen(navController: NavController) {
     Column(

@@ -81,7 +81,7 @@ fun Header(
                 navItems.forEachIndexed { index, item ->
                     Text(
                         text = item.label,
-                        color = Color.White,
+                        color = Color(0xFFE9D6C7),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -100,7 +100,7 @@ fun Header(
 
                 Text(
                     text = "Выход",
-                    color = Color.White,
+                    color = Color(0xFFE9D6C7),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
@@ -120,7 +120,7 @@ fun Header(
                                     withContext(Dispatchers.IO) {
                                         val client = OkHttpClient()
                                         val request = Request.Builder()
-                                            .url("http://fast-door.ru/api/logout")
+                                            .url("https://fast-door.ru/api/logout")
                                             .addHeader("Cookie", "JSESSIONID=$sessionId")
                                             .get()
                                             .build()

@@ -65,7 +65,7 @@ interface OrderApi {
 
 object RetrofitInstance {
     private val retrofit = Retrofit.Builder()
-        .baseUrl("http://fast-door.ru/")
+        .baseUrl("https://fast-door.ru/")
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 

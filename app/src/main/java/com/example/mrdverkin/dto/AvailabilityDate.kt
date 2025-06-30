@@ -1,7 +1,9 @@
 package com.example.mrdverkin.dto
 
+import android.R
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +22,8 @@ import java.time.YearMonth
 data class AvailabilityDate(
     val date: String, // формат "yyyy-MM-dd"
     val frontDoorQuantity: Int,
-    val inDoorQuantity: Int
+    val inDoorQuantity: Int,
+    val available: Boolean
 )
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
@@ -37,13 +40,23 @@ fun CustomCalendar(
     val year = currentYearMonth.year
     val month = currentYearMonth.month
     val daysInMonth = currentYearMonth.lengthOfMonth()
-    val firstDayOfWeek = LocalDate(year, month, 1).dayOfWeek.isoDayNumber % 7 // 0 = Sunday
+    val firstDayOfWeek = LocalDate(year, month, 1).dayOfWeek.isoDayNumber - 1 // 0 = Sunday
+
+
+    val russianMonthNames = listOf(
+        "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+        "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    )
+    val monthName = russianMonthNames[month.value - 1]
+
 
     val availabilityMap = availabilityList.associateBy { it.date }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val cellHeight = maxHeight / 6  // 6 строк максимум (названия дней + 5 недель)
+        val weeks = (firstDayOfWeek + daysInMonth + 6) / 7
+        val cellHeight = maxHeight / (weeks + 1) // +1 строка для названия дней недели
         val cellWidth = maxWidth / 7
+
 
         Column {
             // 🔽 Переключение месяцев
@@ -65,7 +78,7 @@ fun CustomCalendar(
                 )
 
                 Text(
-                    text = "${month.name.lowercase().replaceFirstChar { it.uppercase() }} $year",
+                    text = "$monthName $year",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp)
                 )
 
@@ -113,33 +126,62 @@ fun CustomCalendar(
                             val dateStr = currentDate.toString()
                             val isSelected = selectedDate == currentDate
                             val availability = availabilityMap[dateStr]
+                            val isAvailable = availability?.available ?: false
+
+                            val backgroundColor = when {
+                                isSelected -> Color(0xFFB5A88F) // выделенная дата
+                                !isAvailable -> Color(0xFFE0E0E0) // недоступная дата — светло-серый фон
+                                else -> Color.Transparent
+                            }
+
+                            val textColor = when {
+                                !isAvailable -> Color.Gray // недоступная дата — серый текст
+                                else -> Color.Unspecified
+                            }
+
 
                             Box(
                                 modifier = Modifier
                                     .width(cellWidth)
                                     .height(cellHeight)
                                     .padding(1.dp)
-                                    .clickable {
-                                        selectedDate = currentDate
-                                        onDateSelected(dateStr)
-                                    }
+                                    .border(
+                                        width = 1.dp,              // Толщина границы
+                                        color = Color.Black,   // Цвет границы (можно поменять)
+                                        shape = RoundedCornerShape(6.dp)  // Форма границы, чтобы совпадала с фоном
+                                    )
+                                    .then(
+                                        if (isAvailable) Modifier.clickable {
+                                            selectedDate = currentDate
+                                            onDateSelected(dateStr)
+                                        } else Modifier
+                                    )
                                     .background(
-                                        color = if (isSelected) Color(0xFFB5A88F) else Color.Transparent,
+                                        color = backgroundColor,
                                         shape = RoundedCornerShape(6.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 2.dp)
+                                ) {
                                     Text(
                                         text = "$day",
-                                        fontSize = 12.sp
+                                        fontSize = (cellHeight.value * 0.2).sp,
+                                        maxLines = 1,
+                                        textAlign = TextAlign.Center
                                     )
                                     if (availability != null) {
                                         Text(
                                             text = "В:${availability.frontDoorQuantity}, М:${availability.inDoorQuantity}",
-                                            fontSize = 10.sp,
+                                            fontSize = (cellHeight.value * 0.15).sp,
                                             color = Color.DarkGray,
-                                            textAlign = TextAlign.Center
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2
                                         )
                                     }
                                 }

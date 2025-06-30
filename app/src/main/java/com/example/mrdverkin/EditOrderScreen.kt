@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -24,8 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.mrdverkin.dto.AvailabilityDate
-import com.example.mrdverkin.dto.CustomCalendar
+import com.example.mrdverkin.dto.InstallersDto
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.dto.RetrofitInstance
 import com.example.mrdverkin.security.NetworkClient
@@ -39,8 +37,10 @@ private val backgroundCollor = Color(0xFFE9D6C7)
 private val brownHeader = Color(0xFF4E3629)
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditOrderScreen(navController: NavController, orderId: Int) {
+    // переменные для отображения
     var order by remember { mutableStateOf<OrderItem?>(null) }
     var fullName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -51,21 +51,24 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
     var messageSeller by remember { mutableStateOf("") }
     var installerName by remember { mutableStateOf("") }
     var messageMainInstaller by remember { mutableStateOf("") }
+    var installers by remember { mutableStateOf<List<InstallersDto>>(emptyList()) }
+
     var isSeller by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     var showCalendar by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    var availability by remember { mutableStateOf<List<AvailabilityDate>>(emptyList()) }
+    var expanded by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
     val sessionId = prefs.getString("JSESSIONID", null)
 
-    // Получение списка доступности
-    LaunchedEffect(Unit) {
+
+    fun loadInstallers() {
+        // Получение списка доступности
         scope.launch(Dispatchers.IO) {
             val request = Request.Builder()
-                .url("http://fast-door.ru/api/orders/create")
+                .url("https://fast-door.ru/api/listInstallers")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()
@@ -76,30 +79,33 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                 withContext(Dispatchers.Main) {
                     if (response.isSuccessful && body != null) {
                         val json = JSONObject(body)
-                        val list = json.getJSONArray("availabilityList")
-                        val result = mutableListOf<AvailabilityDate>()
+                        val list = json.getJSONArray("installers")
+                        val result = mutableListOf<InstallersDto>()
                         for (i in 0 until list.length()) {
                             val item = list.getJSONObject(i)
                             result.add(
-                                AvailabilityDate(
-                                    date = item.getString("date"),
-                                    frontDoorQuantity = item.getInt("frontDoorQuantity"),
-                                    inDoorQuantity = item.getInt("inDoorQuantity")
+                                InstallersDto(
+                                    id = item.getInt("id"),
+                                    fullName = item.getString("fullName"),
+                                    phone = item.getString("phone")
                                 )
                             )
                         }
-                        availability = result
+                        installers = result
                     }
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Ошибка сети: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        "Ошибка сети: ${e.localizedMessage}",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
     }
 
-    // Используем LaunchedEffect для получения данных с сервера
     LaunchedEffect(orderId) {
         val response = RetrofitInstance.api.getOrder(orderId, session = "JSESSIONID=$sessionId")
         val fetchedOrder = response.orderAttribute
@@ -121,6 +127,8 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
 
         // Проверка роли
         isSeller = prefs.getString("authority", "") == "ROLE_SELLER"
+
+        if (!isSeller) loadInstallers()
     }
 
     order?.let {
@@ -149,7 +157,8 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                     value = fullName,
                     onValueChange = { fullName = it },
                     label = { Text("ФИО") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = isSeller
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -159,7 +168,8 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                     onValueChange = { phone = it.filter { char -> char.isDigit() } },
                     label = { Text("Телефон") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    enabled = isSeller
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -168,7 +178,8 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                     value = address,
                     onValueChange = { address = it },
                     label = { Text("Адрес") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = isSeller
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -180,7 +191,8 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                     readOnly = true,
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = {
-                        IconButton(onClick = { showCalendar = true }) {
+                        IconButton(onClick = { showCalendar = true },
+                            enabled = isSeller) {
                             Image(
                                 painter = painterResource(id = R.drawable.ic_calendar),
                                 contentDescription = "Calendar icon",
@@ -188,22 +200,9 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                    }
+                    },
+                    enabled = isSeller
                 )
-
-                if (showCalendar) {
-                    AlertDialog(
-                        onDismissRequest = { showCalendar = false },
-                        confirmButton = {},
-                        dismissButton = {},
-                        text = {
-                            CustomCalendar(availabilityList = availability) { selectedDate ->
-                                dateOrder = selectedDate
-                                showCalendar = false
-                            }
-                        }
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -214,7 +213,8 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                     },
                     label = { Text("Кол-во входных дверей") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    enabled = isSeller
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -226,7 +226,8 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                     },
                     label = { Text("Кол-во межкомнатных дверей") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    enabled = isSeller
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -235,18 +236,46 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
                     value = messageSeller,
                     onValueChange = { messageSeller = it },
                     label = { Text("Комментарий продавца") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = isSeller
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                TextField(
-                    value = installerName,
-                    onValueChange = { installerName = it },
-                    label = { Text("Установщик") },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isSeller
-                )
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    TextField(
+                        value = installerName,
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = !isSeller,
+                        label = { Text("Установщик") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        installers.forEach { installer ->
+                            DropdownMenuItem(
+                                text = { Text(installer.fullName) },
+                                onClick = {
+                                    installerName = installer.fullName
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 

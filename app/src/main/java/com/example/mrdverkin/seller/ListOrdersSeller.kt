@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,7 +71,7 @@ fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) ->
     CoroutineScope(Dispatchers.IO).launch {
         try {
             val request = Request.Builder()
-                .url("http://fast-door.ru/api/list/sellerList?page=$page&size=10")
+                .url("https://fast-door.ru/api/list/sellerList?page=$page&size=10")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()
@@ -127,6 +129,7 @@ fun OrdersListScreen(navController: NavController) {
     var page by remember { mutableStateOf(0) }
     var totalPages by remember { mutableStateOf(1) } // по умолчанию 1
     val context = LocalContext.current
+
 
     // Загрузка при старте
     LaunchedEffect(page) {
@@ -222,6 +225,7 @@ fun OrderCard(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showConfirmDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -299,22 +303,41 @@ fun OrderCard(
                 Text("Изменить", color = Color.White)
             }
 
-            Button(
-                onClick = {
-                    scope.launch {
-                        deleteOrder(
-                            context,
-                            order.id,
-                            onSuccess = {
-                                onDelete(order.id) // Теперь вызывается обновление в родителе
-                                Toast.makeText(context, "Заказ удалён", Toast.LENGTH_SHORT).show()
-                            },
-                            onError = { errorMessage ->
-                                Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+            if (showConfirmDialog) {
+                AlertDialog(
+                    onDismissRequest = { showConfirmDialog = false },
+                    title = { Text("Подтверждение удаления") },
+                    text = { Text("Вы уверены, что хотите удалить этот заказ?") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showConfirmDialog = false
+                            scope.launch {
+                                deleteOrder(
+                                    context,
+                                    order.id,
+                                    onSuccess = {
+                                        onDelete(order.id)
+                                        Toast.makeText(context, "Заказ удалён", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onError = { errorMessage ->
+                                        Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+                                    }
+                                )
                             }
-                        )
+                        }) {
+                            Text("Удалить", color = Color.Red)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showConfirmDialog = false }) {
+                            Text("Отмена")
+                        }
                     }
-                },
+                )
+            }
+
+            Button(
+                onClick = { showConfirmDialog = true },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4E3629)),
                 shape = RoundedCornerShape(bottomEnd = 0.dp),
                 modifier = Modifier
@@ -333,7 +356,7 @@ suspend fun deleteOrder(context: Context,orderId: Int, onSuccess: () -> Unit, on
     withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
-                .url("http://fast-door.ru/api/delete?id=$orderId")
+                .url("https://fast-door.ru/api/delete?id=$orderId")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .delete()
                 .build()
