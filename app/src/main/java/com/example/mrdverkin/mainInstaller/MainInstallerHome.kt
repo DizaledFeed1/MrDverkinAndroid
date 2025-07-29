@@ -209,7 +209,7 @@ fun MainInstallerHome(navController: NavController) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.9f)
-                            .height((0.4f * LocalContext.current.resources.displayMetrics.heightPixels / LocalContext.current.resources.displayMetrics.density).dp)
+                            .height((0.5f * LocalContext.current.resources.displayMetrics.heightPixels / LocalContext.current.resources.displayMetrics.density).dp)
                             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                             .background(bacgroundBox)
                             .padding(0.dp)

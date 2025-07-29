@@ -31,6 +31,7 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -327,6 +328,7 @@ fun RectandleCreate(color: Color, navController: NavController) {
             shape = RoundedCornerShape(30.dp),
             modifier = Modifier
                 .fillMaxWidth(elementWidthFraction)
+                .navigationBarsPadding()
                 .height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
         ) {
