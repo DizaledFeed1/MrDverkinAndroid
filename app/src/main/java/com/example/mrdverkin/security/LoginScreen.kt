@@ -29,7 +29,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
 
-private val backgroundCollor = Color(0xFFE9D6C7)
+private val backgroundColor = Color(0xFFE9E9E9)
+private val windowColor = Color(0xFF8B6649)
+private val columnColor = Color(0xFFE8E7E7)
+private val txtColor = Color(0xFFE7E6E6)
 private val rectangleCollor = Color(0xFFE0E5EC)
 private val buttonColor = Color(0xFF4E3629)
 
@@ -43,7 +46,7 @@ fun LoginScreen(navController: NavController) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(backgroundCollor)
+            .background(backgroundColor)
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -60,18 +63,19 @@ fun LoginScreen(navController: NavController) {
             Box(
                 modifier = Modifier
                     .width(formWidth)
-                    .background(rectangleCollor, shape = MaterialTheme.shapes.medium)
+                    .background(windowColor, shape = MaterialTheme.shapes.medium)
                     .padding(24.dp)
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth(),
                 ) {
                     Text(
                         text = "Вход",
                         fontSize = titleFontSize,
-                        color = buttonColor,
+                        color = txtColor,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
@@ -82,7 +86,9 @@ fun LoginScreen(navController: NavController) {
                         value = username,
                         onValueChange = { username = it },
                         label = { Text("Логин") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .background(columnColor)
+                            .fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
