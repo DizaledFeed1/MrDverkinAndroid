@@ -29,10 +29,12 @@ class LoginViewModel(
             is LoginEvent.PasswordChanged ->
                 _state.update { it.copy(password = event.value) }
 
+            is LoginEvent.RememberMeChanged ->
+                _state.update { it.copy(rememberMe = event.value) }
+
             LoginEvent.LoginClicked ->
                 login(navController, context)
 
-            is LoginEvent.RememberMeChanged -> TODO()
         }
     }
 

@@ -33,16 +33,26 @@ import androidx.navigation.NavController
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ripple
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.example.mrdverkin.R
 
 import com.example.mrdverkin.security.viewmodel.LoginViewModel
@@ -98,14 +108,13 @@ fun LoginScreenContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 12.dp)
                 .align(Alignment.Center),
             contentAlignment = Alignment.Center
         ) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
                     .background(
                         color = boxColor,
                         shape = RoundedCornerShape(16.dp)
@@ -118,13 +127,15 @@ fun LoginScreenContent(
                 Column(
                     modifier = Modifier
                         .width(formWidth)
-                        .background(boxColor),
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val titleFontSize = (formWidth.value * 0.2f).coerceIn(20f, 32f).sp
+
                     Text(
                         text = "Вход",
                         color = txtColor,
-                        fontSize = (formWidth.value * 0.2f).coerceIn(20f, 32f).sp,
+                        fontSize = titleFontSize,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -146,13 +157,14 @@ fun LoginScreenContent(
                         onValueChange = { onEvent(LoginEvent.PasswordChanged(it)) },
                         placeholder = "Пароль",
                         leftIcon = R.drawable.password,
-                        rightIcon = R.drawable.eye
+                        rightIconVisible = R.drawable.eye,
+                        rightIconInvisible = R.drawable.open_eye
                     )
 
                     Spacer(Modifier.height(24.dp))
 
                     RememberMeAndForgot(
-                        checked = false,
+                        checked = state.rememberMe,
                         onCheckedChange = { onEvent(LoginEvent.RememberMeChanged(it)) },
                         onForgotClick = {
                             // Действие при клике на "Забыли пароль?"
@@ -162,6 +174,8 @@ fun LoginScreenContent(
 
                     Spacer(Modifier.height(24.dp))
 
+                    val buttonWidth = (formWidth.value * 0.7f).dp.coerceIn(120.dp, 180.dp)
+
                     Button(
                         onClick = { onEvent(LoginEvent.LoginClicked) },
                         enabled = !state.isLoading,
@@ -170,7 +184,7 @@ fun LoginScreenContent(
                             contentColor = boxColor
                         ),
                         modifier = Modifier
-                            .width(140.dp)
+                            .width(buttonWidth)
                             .height(50.dp)
                     ) {
                         if (state.isLoading) {
@@ -182,7 +196,7 @@ fun LoginScreenContent(
                         } else {
                             Text(
                                 text = "Войти",
-                                fontSize = 23.sp
+                                fontSize = 20.sp
                             )
                         }
                     }
@@ -214,16 +228,25 @@ fun RememberMeAndForgot(
     onForgotClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // ← Левая часть: чекбокс + текст (до 2 строк)
+        val interactionSource = remember { MutableInteractionSource() }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .clickable (interactionSource = interactionSource,
+                    indication = ripple(color = txtColor.copy(alpha = 0.3f)),
+                    onClick = { onCheckedChange(!checked) }
+                )
+        ) {
             SquareRadioButton(
                 selected = checked,
-                onClick = { onCheckedChange(!checked) },
-                color = txtColor,
+//                color = txtColor,
                 size = 18,
                 cornerRadius = 15f
             )
@@ -231,14 +254,20 @@ fun RememberMeAndForgot(
             Text(
                 text = "Запомнить меня",
                 color = txtColor,
-//                fontFamily = Montserrat //todo Нужно добавить шрифт
+                maxLines = 2, // ← разрешаем 2 строки
+                overflow = TextOverflow.Visible, // ← не обрезать, а переносить
+//                fontFamily = Montserrat, //todo Нужно добавить шрифт
+                softWrap = true
             )
         }
 
+        // ← Правая часть: "Забыли пароль?" — остаётся одной строкой (всегда короткий)
         Text(
             text = "Забыли пароль?",
             color = txtColor,
             textDecoration = TextDecoration.Underline,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
 //            fontFamily = Montserrat, //todo Нужно добавить шрифт
             modifier = Modifier.clickable { onForgotClick() }
         )
@@ -248,21 +277,30 @@ fun RememberMeAndForgot(
 @Composable
 fun SquareRadioButton(
     selected: Boolean,
-    onClick: () -> Unit,
-    color: Color = Color.Black,
     size: Int = 20,
-    cornerRadius: Float = 8f
+    cornerRadius: Float = 8f,
+    borderColor: Color = txtColor,
+    borderWidth: Dp = 2.dp,
+    checkmarkColor: Color = txtColor
 ) {
-    Canvas(
+    Box(
         modifier = Modifier
             .size(size.dp)
-            .clickable { onClick() }
+            .border(
+                width = borderWidth,
+                color = borderColor,
+                shape = RoundedCornerShape(cornerRadius.dp)
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        // Рисуем квадрат
-        drawRoundRect(
-            color = if (selected) color else fieldColor,
-            cornerRadius = CornerRadius(cornerRadius, cornerRadius)
-        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = checkmarkColor,
+                modifier = Modifier.size((size * 0.6f).dp)
+            )
+        }
     }
 }
 
@@ -277,7 +315,7 @@ fun CustomLoginField(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(56.dp)
             .background(
                 color = fieldColor,
                 shape = RoundedCornerShape(20.dp)
@@ -312,7 +350,7 @@ fun CustomLoginField(
                         Text(
                             text = placeholder,
                             color = boxColor,
-                            fontSize = 20.sp
+                            fontSize = 16.sp
                         )
                     }
                     innerTextField()
@@ -328,14 +366,15 @@ fun CustomPasswordField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     leftIcon: Int,
-    rightIcon: Int
+    rightIconVisible: Int,
+    rightIconInvisible: Int
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(56.dp)
             .background(
                 color = fieldColor,
                 shape = RoundedCornerShape(20.dp)
@@ -372,7 +411,7 @@ fun CustomPasswordField(
                             Text(
                                 text = placeholder,
                                 color = boxColor,
-                                fontSize = 20.sp
+                                fontSize = 16.sp
                             )
                         }
                         innerTextField()
@@ -383,8 +422,10 @@ fun CustomPasswordField(
 
             Spacer(modifier = Modifier.width(12.dp))
 
+            val currentRightIcon = if (passwordVisible) rightIconInvisible else rightIconVisible
+
             Image(
-                painter = painterResource(id = rightIcon),
+                painter = painterResource(id = currentRightIcon),
                 contentDescription = "Toggle Password Visibility",
                 modifier = Modifier
                     .size(25.dp)
