@@ -1,6 +1,7 @@
-package com.example.mrdverkin.security.data
+package com.example.mrdverkin.data
 
 import android.content.Context
+import com.example.mrdverkin.security.ApiException
 import com.example.mrdverkin.security.NetworkClient
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
@@ -16,19 +17,19 @@ class AuthRepository(
     private val context: Context
 ) {
 
-    suspend fun login(username: String, password: String): Result<String> =
+    suspend fun login(username: String, password: String, rememberMe: Boolean): Result<String> =
         suspendCancellableCoroutine { cont ->
 
             val json = JSONObject().apply {
                 put("username", username)
-                put("password", password) //todo добавит remember me
+                put("password", password)
             }
 
             val requestBody = json.toString()
                 .toRequestBody("application/json; charset=utf-8".toMediaType())
 
             val request = Request.Builder()
-                .url("https://fast-door.ru/api/login")
+                .url("https://fast-door.ru/api/login?remember-me=$rememberMe")
                 .post(requestBody)
                 .build()
 
@@ -40,7 +41,7 @@ class AuthRepository(
                 override fun onResponse(call: Call, response: Response) {
                     if (!response.isSuccessful) {
                         cont.resume(
-                            Result.failure(Exception("Ошибка входа: ${response.code}")),
+                            Result.failure(ApiException(response.code)),
                             null
                         )
                         return

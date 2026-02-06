@@ -1,4 +1,4 @@
-package com.example.mrdverkin.security.ui
+package com.example.mrdverkin.ui
 
 sealed class LoginEvent {
     data class UsernameChanged(val value: String) : LoginEvent()

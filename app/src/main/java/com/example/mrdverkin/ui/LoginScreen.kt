@@ -1,4 +1,4 @@
-package com.example.mrdverkin.security.ui
+package com.example.mrdverkin.ui
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
@@ -31,11 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -45,9 +43,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.ripple
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
@@ -55,7 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.example.mrdverkin.R
 
-import com.example.mrdverkin.security.viewmodel.LoginViewModel
+import com.example.mrdverkin.viewmodel.LoginViewModel
 
 
 private val backgroundColor = Color(0xFFE9E9E9)
@@ -69,12 +69,11 @@ fun LoginScreen(
     viewModel: LoginViewModel
 ) {
     val state by viewModel.state.collectAsState()
-    val context = LocalContext.current
 
     LoginScreenContent(
         state = state,
         onEvent = {
-            viewModel.onEvent(it, navController, context)
+            viewModel.onEvent(it, navController)
         }
     )
 }
@@ -86,118 +85,150 @@ fun LoginScreenContent(
     state: LoginUiState,
     onEvent: (LoginEvent) -> Unit
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    val density = LocalDensity.current
+    LaunchedEffect(state.error) {
+        state.error?.let { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        val logoSize = (maxWidth * 0.5f).coerceIn(100.dp, 200.dp)
-
-        Image(
-            painter = painterResource(R.drawable.logo),
-            contentDescription = null,
-            modifier = Modifier
-                .size(logoSize)
-                .padding(top = 20.dp)
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .align(Alignment.Center),
-            contentAlignment = Alignment.Center
-        ) {
-            BoxWithConstraints(
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        color = boxColor,
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .padding(22.dp)
-            ) {
-                val currentMaxWidth = maxWidth
-                val formWidth = currentMaxWidth.coerceAtMost(400.dp)
-
-                Column(
-                    modifier = Modifier
-                        .width(formWidth)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    val titleFontSize = (formWidth.value * 0.2f).coerceIn(20f, 32f).sp
-
-                    Text(
-                        text = "Вход",
-                        color = txtColor,
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Spacer(Modifier.height(24.dp))
-
-                    // Логин
-                    CustomLoginField(
-                        value = state.username,
-                        onValueChange = { onEvent(LoginEvent.UsernameChanged(it)) },
-                        placeholder = "Логин",
-                        iconRes = R.drawable.login
-                    )
-
-                    Spacer(Modifier.height(17.dp))
-
-                    // Пароль
-                    CustomPasswordField(
-                        value = state.password,
-                        onValueChange = { onEvent(LoginEvent.PasswordChanged(it)) },
-                        placeholder = "Пароль",
-                        leftIcon = R.drawable.password,
-                        rightIconVisible = R.drawable.eye,
-                        rightIconInvisible = R.drawable.open_eye
-                    )
-
-                    Spacer(Modifier.height(24.dp))
-
-                    RememberMeAndForgot(
-                        checked = state.rememberMe,
-                        onCheckedChange = { onEvent(LoginEvent.RememberMeChanged(it)) },
-                        onForgotClick = {
-                            // Действие при клике на "Забыли пароль?"
-                            // Например: navController.navigate("forgot_password")
-                        }
-                    )
-
-                    Spacer(Modifier.height(24.dp))
-
-                    val buttonWidth = (formWidth.value * 0.7f).dp.coerceIn(120.dp, 180.dp)
-
-                    Button(
-                        onClick = { onEvent(LoginEvent.LoginClicked) },
-                        enabled = !state.isLoading,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = fieldColor,
-                            contentColor = boxColor
-                        ),
-                        modifier = Modifier
-                            .width(buttonWidth)
-                            .height(50.dp)
+                    .padding(top = 16.dp),
+                snackbar = { snackbarData ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter
                     ) {
-                        if (state.isLoading) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text(
-                                text = "Войти",
-                                fontSize = 20.sp
-                            )
+                        Snackbar(
+                            snackbarData = snackbarData,
+                            containerColor = Color(0xFFB00020),
+                            contentColor = Color.White,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
+
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(backgroundColor),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            val logoSize = (maxWidth * 0.5f).coerceIn(100.dp, 200.dp)
+
+            Image(
+                painter = painterResource(R.drawable.logo),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(logoSize)
+                    .padding(top = 20.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .align(Alignment.Center),
+                contentAlignment = Alignment.Center
+            ) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = boxColor,
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .padding(22.dp)
+                ) {
+                    val currentMaxWidth = maxWidth
+                    val formWidth = currentMaxWidth.coerceAtMost(400.dp)
+
+                    Column(
+                        modifier = Modifier
+                            .width(formWidth)
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        val titleFontSize = (formWidth.value * 0.2f).coerceIn(20f, 32f).sp
+
+                        Text(
+                            text = "Вход",
+                            color = txtColor,
+                            fontSize = titleFontSize,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(Modifier.height(24.dp))
+
+                        // Логин
+                        CustomLoginField(
+                            value = state.username,
+                            onValueChange = { onEvent(LoginEvent.UsernameChanged(it)) },
+                            placeholder = "Логин",
+                            iconRes = R.drawable.login,
+                            isError = state.usernameError
+                        )
+
+                        Spacer(Modifier.height(17.dp))
+
+                        // Пароль
+                        CustomPasswordField(
+                            value = state.password,
+                            onValueChange = { onEvent(LoginEvent.PasswordChanged(it)) },
+                            placeholder = "Пароль",
+                            leftIcon = R.drawable.password,
+                            rightIconVisible = R.drawable.eye,
+                            rightIconInvisible = R.drawable.open_eye,
+                            isError = state.passwordError
+                        )
+
+                        Spacer(Modifier.height(24.dp))
+
+                        RememberMeAndForgot(
+                            checked = state.rememberMe,
+                            onCheckedChange = { onEvent(LoginEvent.RememberMeChanged(it)) },
+                            onForgotClick = {
+                                // Действие при клике на "Забыли пароль?"
+                                // Например: navController.navigate("forgot_password")
+                            }
+                        )
+
+                        Spacer(Modifier.height(24.dp))
+
+                        val buttonWidth = (formWidth.value * 0.7f).dp.coerceIn(120.dp, 180.dp)
+
+                        Button(
+                            onClick = { onEvent(LoginEvent.LoginClicked) },
+                            enabled = !state.isLoading,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = fieldColor,
+                                contentColor = boxColor
+                            ),
+                            modifier = Modifier
+                                .width(buttonWidth)
+                                .height(50.dp)
+                        ) {
+                            if (state.isLoading) {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text(
+                                    text = "Войти",
+                                    fontSize = 20.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -246,7 +277,6 @@ fun RememberMeAndForgot(
         ) {
             SquareRadioButton(
                 selected = checked,
-//                color = txtColor,
                 size = 18,
                 cornerRadius = 15f
             )
@@ -310,8 +340,11 @@ fun CustomLoginField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    iconRes: Int
+    iconRes: Int,
+    isError: Boolean = false
 ) {
+    val borderColor = if (isError) Color.Red else Color.Transparent
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -320,6 +353,7 @@ fun CustomLoginField(
                 color = fieldColor,
                 shape = RoundedCornerShape(20.dp)
             )
+            .border(2.dp, borderColor, RoundedCornerShape(20.dp))
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -367,8 +401,10 @@ fun CustomPasswordField(
     placeholder: String,
     leftIcon: Int,
     rightIconVisible: Int,
-    rightIconInvisible: Int
+    rightIconInvisible: Int,
+    isError: Boolean = false
 ) {
+    val borderColor = if (isError) Color.Red else Color.Transparent
     var passwordVisible by remember { mutableStateOf(false) }
 
     Box(
@@ -379,6 +415,7 @@ fun CustomPasswordField(
                 color = fieldColor,
                 shape = RoundedCornerShape(20.dp)
             )
+            .border(2.dp, borderColor, RoundedCornerShape(20.dp))
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
     ) {

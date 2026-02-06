@@ -1,18 +1,19 @@
-package com.example.mrdverkin.security.viewmodel
+package com.example.mrdverkin.viewmodel
 
 import android.content.Context
-import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
-import com.example.mrdverkin.security.data.AuthRepository
-import com.example.mrdverkin.security.ui.LoginEvent
-import com.example.mrdverkin.security.ui.LoginUiState
+import com.example.mrdverkin.security.ApiException
+import com.example.mrdverkin.data.AuthRepository
+import com.example.mrdverkin.ui.LoginEvent
+import com.example.mrdverkin.ui.LoginUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 class LoginViewModel(
     private val repository: AuthRepository
@@ -21,30 +22,49 @@ class LoginViewModel(
     private val _state = MutableStateFlow(LoginUiState())
     val state = _state.asStateFlow()
 
-    fun onEvent(event: LoginEvent, navController: NavController, context: Context) {
+    fun onEvent(event: LoginEvent, navController: NavController) {
         when (event) {
             is LoginEvent.UsernameChanged ->
-                _state.update { it.copy(username = event.value) }
+                _state.update { it.copy(
+                    username = event.value,
+                    usernameError = false) }
 
             is LoginEvent.PasswordChanged ->
-                _state.update { it.copy(password = event.value) }
+                _state.update { it.copy(
+                    password = event.value,
+                    passwordError = false) }
 
             is LoginEvent.RememberMeChanged ->
                 _state.update { it.copy(rememberMe = event.value) }
 
-            LoginEvent.LoginClicked ->
-                login(navController, context)
+            LoginEvent.LoginClicked -> {
+                val currentState = _state.value
+                val usernameEmpty = currentState.username.isBlank()
+                val passwordEmpty = currentState.password.isBlank()
+
+                if (usernameEmpty || passwordEmpty) {
+                    _state.update {
+                        it.copy(
+                            usernameError = usernameEmpty,
+                            passwordError = passwordEmpty
+                        )
+                    }
+                    return
+                }
+                login(navController)
+            }
 
         }
     }
 
-    private fun login(navController: NavController, context: Context) {
+    private fun login(navController: NavController) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
 
             val result = repository.login(
                 _state.value.username,
-                _state.value.password
+                _state.value.password,
+                _state.value.rememberMe
             )
 
             _state.update { it.copy(isLoading = false) }
@@ -57,15 +77,18 @@ class LoginViewModel(
                     else -> navController.navigate("other_home")
                 }
             }.onFailure { throwable ->
-                _state.update { state ->
-                    state.copy(error = throwable.message)
+                val errorMessage = when (throwable) {
+                    is ApiException -> when (throwable.code) {
+                        401 -> "Неверный логин или пароль"
+                        else -> "Неизвестная ошибка, повторите попытку позж"
+                    }
+                    is IOException -> "Проверьте интернет-соединение"
+                    else -> "Неизвестная ошибка"
                 }
 
-                Toast.makeText(
-                    context,
-                    throwable.message ?: "Неизвестная ошибка",
-                    Toast.LENGTH_SHORT
-                ).show()
+                _state.update {
+                    it.copy(error = errorMessage)
+                }
             }
         }
     }

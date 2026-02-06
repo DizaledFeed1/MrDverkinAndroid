@@ -28,10 +28,10 @@ import com.example.mrdverkin.mainInstaller.EditInstallerScreen
 import com.example.mrdverkin.mainInstaller.ListInstallers
 import com.example.mrdverkin.mainInstaller.MainInstallerHome
 import com.example.mrdverkin.mainInstaller.OrdersListMainScreen
-import com.example.mrdverkin.security.data.AuthRepository
-import com.example.mrdverkin.security.ui.LoginScreen
-import com.example.mrdverkin.security.viewmodel.LoginViewModel
-import com.example.mrdverkin.security.viewmodel.LoginViewModelFactory
+import com.example.mrdverkin.data.AuthRepository
+import com.example.mrdverkin.ui.LoginScreen
+import com.example.mrdverkin.viewmodel.LoginViewModel
+import com.example.mrdverkin.viewmodel.LoginViewModelFactory
 import com.example.mrdverkin.ui.theme.SplashScreen
 
 
