@@ -11,9 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.mrdverkin.admin.AdminHome
 import com.example.mrdverkin.seller.CreateScreen
-import com.example.mrdverkin.seller.HomeScreen
 import com.example.mrdverkin.seller.OrderSuccessScreen
-import com.example.mrdverkin.seller.OrdersListScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -29,10 +27,16 @@ import com.example.mrdverkin.mainInstaller.ListInstallers
 import com.example.mrdverkin.mainInstaller.MainInstallerHome
 import com.example.mrdverkin.mainInstaller.OrdersListMainScreen
 import com.example.mrdverkin.data.AuthRepository
+import com.example.mrdverkin.data.OrderRepository
+import com.example.mrdverkin.data.OrderRepositoryImpl
 import com.example.mrdverkin.ui.LoginScreen
+import com.example.mrdverkin.ui.seller.HomeScreen
+import com.example.mrdverkin.ui.seller.OrdersListScreen
 import com.example.mrdverkin.viewmodel.LoginViewModel
 import com.example.mrdverkin.viewmodel.LoginViewModelFactory
 import com.example.mrdverkin.ui.theme.SplashScreen
+import com.example.mrdverkin.viewmodel.OrdersListViewModel
+import com.example.mrdverkin.viewmodel.OrdersListViewModelFactory
 
 
 @Composable
@@ -126,7 +130,15 @@ fun AppNavigation() {
             composable("main_installer_home"){ MainInstallerHome(navController) }
             composable("create_order_screen") { CreateScreen(navController) }
             composable("order_success_screen") { OrderSuccessScreen(navController) }
-            composable("list_orders_seller_screen") { OrdersListScreen(navController) }
+            composable("list_orders_seller_screen") {
+                val context = LocalContext.current
+
+                val viewModel: OrdersListViewModel = viewModel(
+                    factory = OrdersListViewModelFactory(OrderRepositoryImpl(context))
+                    )
+                OrdersListScreen(navController, viewModel)
+
+            }
             composable("list_orders_main_screen") { OrdersListMainScreen(navController) }
             composable("edit_order/{orderId}") { backStackEntry ->
                 val orderId = backStackEntry.arguments?.getString("orderId")?.toInt() ?: return@composable
