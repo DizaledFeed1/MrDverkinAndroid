@@ -18,6 +18,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -35,6 +37,7 @@ import com.example.mrdverkin.ui.seller.OrdersListScreen
 import com.example.mrdverkin.viewmodel.LoginViewModel
 import com.example.mrdverkin.viewmodel.LoginViewModelFactory
 import com.example.mrdverkin.ui.theme.SplashScreen
+import com.example.mrdverkin.viewmodel.LogoutViewModel
 import com.example.mrdverkin.viewmodel.OrdersListViewModel
 import com.example.mrdverkin.viewmodel.OrdersListViewModelFactory
 
@@ -125,7 +128,23 @@ fun AppNavigation() {
                 )
             }
 
-            composable("seller_home") { HomeScreen(navController) }
+            composable("seller_home") {
+                val context = LocalContext.current
+
+                val logoutViewModel: LogoutViewModel = viewModel(
+                    factory = object : ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return LogoutViewModel(AuthRepository(context)) as T
+                        }
+                    }
+                )
+
+                HomeScreen(
+                    navController = navController,
+                    logoutViewModel = logoutViewModel
+                )
+            }
             composable("admin_home") { AdminHome(navController) }
             composable("main_installer_home"){ MainInstallerHome(navController) }
             composable("create_order_screen") { CreateScreen(navController) }

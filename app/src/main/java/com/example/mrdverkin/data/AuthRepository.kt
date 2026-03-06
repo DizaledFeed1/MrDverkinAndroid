@@ -67,4 +67,49 @@ class AuthRepository(
                 }
             })
         }
+
+    suspend fun logout(): Result<Unit> = suspendCancellableCoroutine { cont ->
+
+        val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+        val sessionId = prefs.getString("JSESSIONID", null)
+
+        if (sessionId == null) {
+            cont.resume(Result.success(Unit), null)
+            return@suspendCancellableCoroutine
+        }
+
+        val request = Request.Builder()
+            .url("https://fast-door.ru/api/logout")
+            .addHeader("Cookie", "JSESSIONID=$sessionId")
+            .get()
+            .build()
+
+        NetworkClient.client.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                cont.resume(Result.failure(e), null)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                // Очищаем сессию локально независимо от ответа сервера
+                prefs.edit().remove("JSESSIONID").apply()
+                context.getSharedPreferences("auth", Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("isLoggedIn", false)
+                    .remove("role")
+                    .apply()
+
+                if (response.isSuccessful) {
+                    cont.resume(Result.success(Unit), null)
+                } else {
+                    // Сервер вернул ошибку, но локально мы уже "вышли"
+                    cont.resume(Result.failure(ApiException(response.code)), null)
+                }
+            }
+        })
+
+        // Обработка отмены корутины (например, при уходе с экрана)
+        cont.invokeOnCancellation {
+            // Можно добавить логирование, если нужно
+        }
+    }
 }
