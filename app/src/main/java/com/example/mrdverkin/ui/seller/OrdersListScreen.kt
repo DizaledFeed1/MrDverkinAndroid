@@ -8,14 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,22 +38,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.mrdverkin.dto.OrderItem
-import com.example.mrdverkin.seller.InfoRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.mrdverkin.R
+import com.example.mrdverkin.components.InfoRow
 import com.example.mrdverkin.ui.theme.MrDverkinTheme
 import com.example.mrdverkin.viewmodel.OrdersListViewModel
 
 val HeaderColor = Color(0xFF8B6649)
 val backgroundColor = Color(0xFFE9E9E9)
 val textColor = Color(0xFFE7E6E6)
+private val brownHeader = Color(0xFF4E3629)
+private val brownTransparent = brownHeader.copy(alpha = 0.6f)
+
 
 
 // Основной экран (для навигации)
@@ -90,7 +90,9 @@ fun OrdersListContent(
 ) {
     Box(modifier = Modifier.fillMaxSize()
         .background(backgroundColor)
-        .statusBarsPadding()) {
+        .statusBarsPadding()
+        .navigationBarsPadding()
+    ) {
         // Кнопка "Назад"
         FloatingActionButton(
             onClick = onNavigateBack,
@@ -179,7 +181,7 @@ fun OrderCard(
                     Text(
                         text = "Ваш комментарий",
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                        color = brownTransparent,
                         fontSize = 16.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -187,7 +189,7 @@ fun OrderCard(
                     Text(
                         order.messageSeller,
                         fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = brownHeader,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier

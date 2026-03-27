@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.mrdverkin.BuildConfig
+import com.example.mrdverkin.components.InfoRow
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.security.NetworkClient
 import com.example.mrdverkin.ui.theme.Header
@@ -62,6 +64,8 @@ fun AdminHomePreview() {
     AdminHome(navController)
 }
 
+private val baseUrl = BuildConfig.BASE_URL
+
 // Функция загрузки заказов
 fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) -> Unit) {
     val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
@@ -69,7 +73,7 @@ fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) ->
     CoroutineScope(Dispatchers.IO).launch {
         try {
             val request = Request.Builder()
-                .url("https://fast-door.ru/api/list/adminList?page=$page&size=10")
+                .url("${baseUrl}list/adminList?page=$page&size=10")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()
@@ -318,43 +322,13 @@ fun OrderCard(
     }
 }
 
-@Composable
-fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            color = brownTransparent,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = value,
-            color = brownHeader,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp),
-            textAlign = TextAlign.Start
-        )
-    }
-}
-
 fun sortOrdersByNickname(context: Context, nickname: String, page: Int, onSuccess: (List<OrderItem>, Int) -> Unit) {
     val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
     val sessionId = prefs.getString("JSESSIONID", null)
     CoroutineScope(Dispatchers.IO).launch {
         try {
             val request = Request.Builder()
-                .url("https://fast-door.ru/api/list/sort?nickname=$nickname&page=$page&size=10")
+                .url("${baseUrl}list/sort?nickname=$nickname&page=$page&size=10")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()

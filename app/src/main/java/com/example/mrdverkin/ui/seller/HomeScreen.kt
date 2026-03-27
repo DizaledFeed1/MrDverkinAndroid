@@ -51,7 +51,8 @@ fun HomeScreen(navController: NavController, logoutViewModel: LogoutViewModel? =
             viewModel = vm,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 25.dp, end = 20.dp)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 20.dp, end = 16.dp)
         )
     }
 }

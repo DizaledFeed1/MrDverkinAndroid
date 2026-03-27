@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.compose.rememberNavController
+import com.example.mrdverkin.BuildConfig
 
 data class HeaderNavItem(
     val label: String,
@@ -51,6 +52,7 @@ fun PreviewHeader() {
     )
     Header(navController = navController, navItems = navItems)
 }
+private val baseUrl = BuildConfig.BASE_URL
 
 
 @Composable
@@ -89,7 +91,7 @@ fun Header(
 
                     val client = OkHttpClient()
                     val request = Request.Builder()
-                        .url("https://fast-door.ru/api/logout")
+                        .url("${baseUrl}logout")
                         .addHeader("Cookie", "JSESSIONID=$sessionId")
                         .get()
                         .build()

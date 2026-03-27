@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.mrdverkin.BuildConfig
+import com.example.mrdverkin.components.InfoRow
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.security.NetworkClient
 import com.example.mrdverkin.ui.theme.Header
@@ -62,6 +64,7 @@ fun OrdersListMainScreenPreview() {
     val navController = rememberNavController()
     OrdersListMainScreen(navController)
 }
+private val baseUrl = BuildConfig.BASE_URL
 
 // Функция загрузки заказов
 fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) -> Unit) {
@@ -70,7 +73,7 @@ fun loadOrders(context: Context, page: Int, onSuccess: (List<OrderItem>, Int) ->
     CoroutineScope(Dispatchers.IO).launch {
         try {
             val request = Request.Builder()
-                .url("https://fast-door.ru/api/mainInstaller/listOrdersMainInstaller?page=$page&size=10")
+                .url("${baseUrl}mainInstaller/listOrdersMainInstaller?page=$page&size=10")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()
@@ -336,7 +339,7 @@ suspend fun deleteOrder(context: Context,orderId: Int, onSuccess: () -> Unit, on
     withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
-                .url("https://fast-door.ru/api/delete?id=$orderId")
+                .url("${baseUrl}delete?id=$orderId")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .delete()
                 .build()
@@ -356,35 +359,5 @@ suspend fun deleteOrder(context: Context,orderId: Int, onSuccess: () -> Unit, on
                 onError("Ошибка сети: ${e.localizedMessage}")
             }
         }
-    }
-}
-
-@Composable
-fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            color = brownTransparent,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = value,
-            color = brownHeader,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp),
-            textAlign = TextAlign.Start
-        )
     }
 }

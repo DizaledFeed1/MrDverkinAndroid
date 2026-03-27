@@ -1,10 +1,12 @@
 package com.example.mrdverkin.data
 
 import android.content.Context
+import com.example.mrdverkin.BuildConfig
 import com.example.mrdverkin.security.ApiException
 import com.example.mrdverkin.security.NetworkClient
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
+import android.util.Log
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -16,6 +18,8 @@ import java.io.IOException
 class AuthRepository(
     private val context: Context
 ) {
+
+    private val baseUrl = BuildConfig.BASE_URL
 
     suspend fun login(username: String, password: String, rememberMe: Boolean): Result<String> =
         suspendCancellableCoroutine { cont ->
@@ -29,12 +33,16 @@ class AuthRepository(
                 .toRequestBody("application/json; charset=utf-8".toMediaType())
 
             val request = Request.Builder()
-                .url("https://fast-door.ru/api/login?remember-me=$rememberMe")
+                .url("${baseUrl}login?remember-me=$rememberMe")
                 .post(requestBody)
                 .build()
 
             NetworkClient.client.newCall(request).enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
+                    Log.e("AuthRepository", "Login FAILED", e) // ← e в конце покажет стектрейс
+                    Log.e("AuthRepository", "Exception type: ${e.javaClass.simpleName}")
+                    Log.e("AuthRepository", "Exception message: ${e.message}")
+
                     cont.resume(Result.failure(e), null)
                 }
 
@@ -79,7 +87,7 @@ class AuthRepository(
         }
 
         val request = Request.Builder()
-            .url("https://fast-door.ru/api/logout")
+            .url("${baseUrl}logout")
             .addHeader("Cookie", "JSESSIONID=$sessionId")
             .get()
             .build()

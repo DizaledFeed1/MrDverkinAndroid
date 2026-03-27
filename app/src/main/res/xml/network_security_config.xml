@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+
+    <!-- Продакшен: только HTTPS для fast-door.ru -->
     <domain-config>
         <domain includeSubdomains="true">fast-door.ru</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </domain-config>
+
+    <!-- Разработка: разрешаем HTTP для локальных тестов -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">10.0.2.2</domain>      <!-- Эмулятор → хост -->
+        <domain includeSubdomains="true">localhost</domain>     <!-- Локалхост -->
+        <domain includeSubdomains="true">10.0.0.0/8</domain>    <!-- Частная сеть 10.x.x.x -->
+        <domain includeSubdomains="true">192.168.0.0/16</domain> <!-- Частная сеть 192.168.x.x -->
+    </domain-config>
+
 </network-security-config>

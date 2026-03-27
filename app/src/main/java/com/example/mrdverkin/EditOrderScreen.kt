@@ -63,12 +63,14 @@ fun EditOrderScreen(navController: NavController, orderId: Int) {
     val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
     val sessionId = prefs.getString("JSESSIONID", null)
 
+    val baseUrl = BuildConfig.BASE_URL
+
 
     fun loadInstallers() {
         // Получение списка доступности
         scope.launch(Dispatchers.IO) {
             val request = Request.Builder()
-                .url("https://fast-door.ru/api/listInstallers")
+                .url("${baseUrl}listInstallers")
                 .addHeader("Cookie", "JSESSIONID=$sessionId")
                 .get()
                 .build()

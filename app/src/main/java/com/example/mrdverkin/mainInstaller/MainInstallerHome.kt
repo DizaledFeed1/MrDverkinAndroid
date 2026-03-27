@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.mrdverkin.BuildConfig
 import com.example.mrdverkin.admin.AdminHome
 import com.example.mrdverkin.admin.OrderCard
 import com.example.mrdverkin.admin.loadOrders
@@ -77,6 +78,7 @@ fun AdminHomePreview() {
     val navController = rememberNavController()
     MainInstallerHome(navController)
 }
+private val baseUrl = BuildConfig.BASE_URL
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,7 +110,7 @@ fun MainInstallerHome(navController: NavController) {
         withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder()
-                    .url("https://fast-door.ru/api/mainInstaller")
+                    .url("${baseUrl}mainInstaller")
                     .addHeader("Cookie", "JSESSIONID=$sessionId")
                     .get()
                     .build()
@@ -422,7 +424,7 @@ fun MainInstallerHome(navController: NavController) {
                                             val body = json.toString().toRequestBody(mediaType)
 
                                             val request = Request.Builder()
-                                                .url("https://fast-door.ru/api/mainInstaller")
+                                                .url("${baseUrl}mainInstaller")
                                                 .post(body)
                                                 .addHeader("accept", "*/*")
                                                 .addHeader("Content-Type", "application/json")

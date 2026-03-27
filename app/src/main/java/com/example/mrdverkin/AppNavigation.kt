@@ -10,7 +10,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.mrdverkin.admin.AdminHome
-import com.example.mrdverkin.seller.CreateScreen
 import com.example.mrdverkin.seller.OrderSuccessScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,9 +28,10 @@ import com.example.mrdverkin.mainInstaller.ListInstallers
 import com.example.mrdverkin.mainInstaller.MainInstallerHome
 import com.example.mrdverkin.mainInstaller.OrdersListMainScreen
 import com.example.mrdverkin.data.AuthRepository
-import com.example.mrdverkin.data.OrderRepository
 import com.example.mrdverkin.data.OrderRepositoryImpl
+import com.example.mrdverkin.data.SessionPrefs
 import com.example.mrdverkin.ui.LoginScreen
+import com.example.mrdverkin.ui.seller.CreateScreen
 import com.example.mrdverkin.ui.seller.HomeScreen
 import com.example.mrdverkin.ui.seller.OrdersListScreen
 import com.example.mrdverkin.viewmodel.LoginViewModel
@@ -46,6 +46,7 @@ import com.example.mrdverkin.viewmodel.OrdersListViewModelFactory
 fun AppNavigation() {
     val navController = rememberNavController()
     val context = LocalContext.current
+
 
     // State для хранения результата проверки авторизации
     var isLoading by remember { mutableStateOf(true) }
@@ -63,10 +64,12 @@ fun AppNavigation() {
             isLoading = false
             return@LaunchedEffect
         }
+        val baseUrl = BuildConfig.BASE_URL
+
 
         val client = OkHttpClient()
         val request = Request.Builder()
-            .url("https://fast-door.ru/api/check-session")
+            .url("${baseUrl}check-session")
             .addHeader("Cookie", "JSESSIONID=$sessionId")
             .get()
             .build()
@@ -153,7 +156,7 @@ fun AppNavigation() {
                 val context = LocalContext.current
 
                 val viewModel: OrdersListViewModel = viewModel(
-                    factory = OrdersListViewModelFactory(OrderRepositoryImpl(context))
+                    factory = OrdersListViewModelFactory(OrderRepositoryImpl(context,sessionPrefs = SessionPrefs(context) ))
                     )
                 OrdersListScreen(navController, viewModel)
 

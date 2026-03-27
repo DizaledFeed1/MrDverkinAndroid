@@ -1,16 +1,26 @@
 package com.example.mrdverkin.data
 
 import android.content.Context
+import com.example.mrdverkin.dto.AvailabilityDate
+import com.example.mrdverkin.dto.AvailabilityPage
+import com.example.mrdverkin.dto.OrderCreateRequest
 import com.example.mrdverkin.dto.OrderItem
 import com.example.mrdverkin.security.NetworkClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import com.example.mrdverkin.BuildConfig
+
 
 class OrderRepositoryImpl(
-    private val context: Context
+    private val context: Context,
+    private val sessionPrefs: SessionPrefs,
 ) : OrderRepository {
+
+    private val baseUrl = BuildConfig.BASE_URL
 
     override suspend fun getOrders(page: Int): Result<OrderPage> =
         withContext(Dispatchers.IO) {
@@ -19,7 +29,7 @@ class OrderRepositoryImpl(
                 val sessionId = prefs.getString("JSESSIONID", null)
 
                 val request = Request.Builder()
-                    .url("https://fast-door.ru/api/list/sellerList?page=$page&size=10")
+                    .url("${baseUrl}list/sellerList?page=$page&size=10")
                     .addHeader("Cookie", "JSESSIONID=$sessionId")
                     .get()
                     .build()
@@ -66,7 +76,7 @@ class OrderRepositoryImpl(
                 val sessionId = prefs.getString("JSESSIONID", null)
 
                 val request = Request.Builder()
-                    .url("https://fast-door.ru/api/delete?id=$orderId")
+                    .url("${baseUrl}delete?id=$orderId")
                     .addHeader("Cookie", "JSESSIONID=$sessionId")
                     .delete()
                     .build()
@@ -78,4 +88,103 @@ class OrderRepositoryImpl(
                 Result.failure(e)
             }
         }
+
+    override suspend fun getAvailabilityDates(
+        page: Int,
+        size: Int
+    ): Result<AvailabilityPage> = withContext(Dispatchers.IO) {
+        try {
+            val sessionId = sessionPrefs.getSessionId()
+
+            val url = "${baseUrl}orders/allDays?page=$page&size=$size&sort=id,asc"
+
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("Cookie", "JSESSIONID=$sessionId")
+                .get()
+                .build()
+
+            val response = NetworkClient.client.newCall(request).execute()
+            response.use {
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(Exception("HTTP ${response.code}"))
+                }
+
+                val body = response.body?.string()
+                    ?: return@withContext Result.failure(Exception("Empty response"))
+                val json = JSONObject(body)
+
+                val list = json.getJSONArray("content")
+
+                val availabilityDates = mutableListOf<AvailabilityDate>()
+                for (i in 0 until list.length()) {
+                    val item = list.getJSONObject(i)
+                    availabilityDates.add(
+                        AvailabilityDate(
+                            date = item.getString("date"),
+                            frontDoorQuantity = item.getInt("frontDoorQuantity"),
+                            inDoorQuantity = item.getInt("inDoorQuantity"),
+                            available = item.getBoolean("available")
+                        )
+                    )
+                }
+
+                Result.success(
+                    AvailabilityPage(
+                        content = availabilityDates,
+                        totalPages = json.getInt("totalPages"),
+                        totalElements = json.getLong("totalElements"),
+                        currentPage = json.getInt("number"),
+                        pageSize = json.getInt("size")
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun createOrder(request: OrderCreateRequest): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val sessionId = sessionPrefs.getSessionId()
+            val json = JSONObject().apply {
+                put("fullName", request.fullName)
+                put("address", request.address)
+                put("phone", request.phone)
+                put("messageSeller", request.messageSeller)
+                put("dateOrder", request.dateOrder)
+                put("doorLimits", JSONObject().apply {
+                    put("limitDate", request.dateOrder)
+                })
+                put("frontDoorQuantity", request.frontDoorQuantity)
+                put("inDoorQuantity", request.inDoorQuantity)
+            }
+
+            val mediaType = "application/json; charset=utf-8".toMediaType()
+            val body = json.toString().toRequestBody(mediaType)
+
+            val apiRequest = Request.Builder()
+                .url("${baseUrl}orders/create")
+                .addHeader("Cookie", "JSESSIONID=$sessionId")
+                .post(body)
+                .build()
+
+            val response = NetworkClient.client.newCall(apiRequest).execute()
+
+            if (response.isSuccessful) {
+                Result.success(Unit)
+            } else {
+                val errorBody = response.body?.string() ?: "Unknown error"
+                val errorMessage = try {
+                    JSONObject(errorBody).getString("message")
+                } catch (e: Exception) {
+                    errorBody
+                }
+                Result.failure(Exception(errorMessage))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 }
