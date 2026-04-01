@@ -53,11 +53,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.example.mrdverkin.R
+import com.example.mrdverkin.ui.seller.backgroundColor
 
 import com.example.mrdverkin.viewmodel.LoginViewModel
 
 
-private val backgroundColor = Color(0xFFE9E9E9)
 private val txtColor = Color(0xFFE7E6E6)
 private val boxColor = Color(0xFF8B6649)
 private val fieldColor = Color(0xFFE8E7E7)

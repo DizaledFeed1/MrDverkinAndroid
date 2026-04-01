@@ -26,6 +26,7 @@ import com.example.mrdverkin.utils.CalendarDay
 import kotlinx.datetime.*
 import java.time.YearMonth
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
 
 
 @Composable
@@ -244,7 +245,6 @@ private fun CalendarDayCell(
     isSmallScreen: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // Проверяем, является ли дата прошлой или сегодняшней
     val isPastOrToday = day.date <= today
 
     val backgroundColor = when {
@@ -266,16 +266,38 @@ private fun CalendarDayCell(
         else -> CalendarColors.cellBorder
     }
 
-    // Адаптивные размеры текста
-    val dayTextSize = if (isSmallScreen) 12.sp else 14.sp
-    val infoTextSize = if (isSmallScreen) 8.sp else 11.sp
-    val cellPadding = if (isSmallScreen) 2.dp else 6.dp
-    val cornerRadius = if (isSmallScreen) 6.dp else 8.dp
+    // 🔽 Ещё более агрессивная адаптация для очень маленьких экранов
+    val isVerySmallScreen = cellSize < 35.dp
+
+    val dayTextSize = when {
+        isVerySmallScreen -> 11.sp
+        isSmallScreen -> 12.sp
+        else -> 14.sp
+    }
+
+    val infoTextSize = when {
+        isVerySmallScreen -> 7.sp  // ✅ Ещё меньше
+        isSmallScreen -> 9.sp
+        else -> 10.sp
+    }
+
+    val cellPadding = when {
+        isVerySmallScreen -> 1.dp  // ✅ Минимальные отступы
+        isSmallScreen -> 2.dp
+        else -> 6.dp
+    }
+
+    val cornerRadius = when {
+        isVerySmallScreen -> 4.dp
+        isSmallScreen -> 6.dp
+        else -> 8.dp
+    }
+
     val borderWidth = if (isSelected) 2.dp else 1.dp
 
     Box(
         modifier = modifier
-            .padding(2.dp)
+            .padding(1.dp) // ✅ Глобальный отступ между ячейками
             .clip(RoundedCornerShape(cornerRadius))
             .border(
                 width = borderWidth,
@@ -299,7 +321,9 @@ private fun CalendarDayCell(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .heightIn(min = if (isVerySmallScreen) 40.dp else 45.dp) // ✅ Минимальная высота
         ) {
             // Номер дня
             Text(
@@ -307,35 +331,56 @@ private fun CalendarDayCell(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = dayTextSize,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    color = textColor
+                    color = textColor,
+                    lineHeight = dayTextSize * 1.2f // ✅ Компактный межстрочный интервал
                 ),
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis // ✅ Обрезаем если не помещается
             )
 
             // Информация о доступности — только для будущих доступных дат
             if (day.isCurrentMonth && day.availability != null && !isPastOrToday && day.isAvailable) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(top = 2.dp)
-                ) {
+                if (isVerySmallScreen) {
+                    // ✅ На очень маленьких экранах показываем в одну строку
                     Text(
-                        text = "В: ${day.availability.frontDoorQuantity}",
+                        text = "В:${day.availability.frontDoorQuantity} М:${day.availability.inDoorQuantity}",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = if (isSmallScreen) 9.sp else 10.sp,
+                            fontSize = infoTextSize,
                             color = textColor.copy(alpha = 0.8f),
-                            lineHeight = if (isSmallScreen) 11.sp else 12.sp
+                            lineHeight = infoTextSize * 1.1f
                         ),
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 1.dp)
                     )
-                    Text(
-                        text = "М: ${day.availability.inDoorQuantity}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = if (isSmallScreen) 9.sp else 10.sp,
-                            color = textColor.copy(alpha = 0.8f),
-                            lineHeight = if (isSmallScreen) 11.sp else 12.sp
-                        ),
-                        maxLines = 1
-                    )
+                } else {
+                    // ✅ На нормальных экранах — две строки
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(top = if (isSmallScreen) 1.dp else 2.dp)
+                    ) {
+                        Text(
+                            text = "В: ${day.availability.frontDoorQuantity}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = infoTextSize,
+                                color = textColor.copy(alpha = 0.8f),
+                                lineHeight = infoTextSize * 1.1f
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "М: ${day.availability.inDoorQuantity}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = infoTextSize,
+                                color = textColor.copy(alpha = 0.8f),
+                                lineHeight = infoTextSize * 1.1f
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

@@ -9,7 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -43,7 +42,7 @@ fun OrderFormContent(
             modifier = Modifier.padding(bottom = 22.dp)
         )
 
-        SectionTitle("Данные заказчика")
+        SectionTitles("Данные заказчика")
 
         InputField(
             value = state.fullName,
@@ -86,7 +85,7 @@ fun OrderFormContent(
                 .padding(bottom = 16.dp)
         )
 
-        SectionTitle("Прочие данные")
+        SectionTitles("Прочие данные")
 
         InputField(
             value = state.dateOrder,
@@ -107,6 +106,8 @@ fun OrderFormContent(
                 }
             }
         )
+
+        SectionTitles("Количество дверей")
 
         Row(
             modifier = Modifier
@@ -170,7 +171,7 @@ fun OrderFormContent(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitles(text: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()

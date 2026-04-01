@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 data class OrderCreateState(
     val isLoading: Boolean = false,
     val error: String? = null,
-    val availabilityPage: AvailabilityPage? = null,  // ✅ Новый тип
+    val availabilityPage: AvailabilityPage? = null,
     val isOrderCreated: Boolean = false,
     val fullName: String = "",
     val address: String = "",
