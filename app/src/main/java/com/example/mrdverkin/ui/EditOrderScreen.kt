@@ -53,7 +53,7 @@ fun EditOrderScreen(
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
     val sessionId = prefs.getString("JSESSIONID", null) ?: ""
-    val isSeller = prefs.getString("authority", "") == "ROLE_SELLER"
+    val isSeller = prefs.getString("authority", "") == "salespeople"
 
     val vm = viewModel ?: run {
         androidx.lifecycle.viewmodel.compose.viewModel(

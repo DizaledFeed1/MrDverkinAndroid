@@ -97,7 +97,7 @@ class OrderRepositoryImpl(
         try {
             val sessionId = sessionPrefs.getSessionId()
 
-            val url = "${baseUrl}orders/allDays?page=$page&size=$size&sort=id,asc"
+            val url = "${baseUrl}orders/allDays?page=$page&size=$size&sort=limitDate,DESC"
 
             val request = Request.Builder()
                 .url(url)

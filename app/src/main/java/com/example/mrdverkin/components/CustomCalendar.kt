@@ -57,7 +57,7 @@ fun CustomCalendar(
             .padding(8.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = Color(0xFFF5F5F5)
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 6.dp
@@ -103,6 +103,10 @@ private fun CalendarHeader(
     onNextMonth: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val headerBackground = Color(0xFFF5F5F5)
+    val headerText = Color(0xFF000000)
+    val headerButton = Color(0xFF000000)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -122,7 +126,7 @@ private fun CalendarHeader(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 ),
-                color = MaterialTheme.colorScheme.onSurface
+                color = headerText
             )
         }
 
@@ -137,7 +141,7 @@ private fun CalendarHeader(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold
                 ),
-                color = MaterialTheme.colorScheme.onSurface
+                color = headerText
             )
         }
 
@@ -152,7 +156,7 @@ private fun CalendarHeader(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 ),
-                color = MaterialTheme.colorScheme.onSurface
+                color = headerText
             )
         }
     }
@@ -160,6 +164,7 @@ private fun CalendarHeader(
 
 @Composable
 private fun WeekDayRow(modifier: Modifier = Modifier) {
+    val weekDayColor = Color(0xFF666666)
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -171,7 +176,7 @@ private fun WeekDayRow(modifier: Modifier = Modifier) {
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = weekDayColor
                 )
             )
         }
@@ -186,6 +191,7 @@ private fun CalendarGrid(
     onDateClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val gridBackground = Color(0xFFF0F0F0)
     // Получаем ширину экрана для адаптивных расчетов
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
@@ -205,7 +211,7 @@ private fun CalendarGrid(
     Column(
         modifier = modifier
             .background(
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                gridBackground,
                 RoundedCornerShape(12.dp)
             )
             .padding(cellPadding)
@@ -251,14 +257,14 @@ private fun CalendarDayCell(
         isSelected -> CalendarColors.selectedDateBackground
         !day.isCurrentMonth -> Color.Transparent
         isPastOrToday || !day.isAvailable -> CalendarColors.unavailableDateBackground
-        else -> MaterialTheme.colorScheme.surface
+        else ->  Color(0xFFFFFFFF)
     }
 
     val textColor = when {
-        !day.isCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        !day.isCurrentMonth -> Color(0xFF999999).copy(alpha = 0.4f)
         isPastOrToday || !day.isAvailable -> CalendarColors.unavailableDateText
         day.date.dayOfWeek.ordinal >= 5 -> CalendarColors.weekendText
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> Color(0xFF000000)
     }
 
     val borderColor = when {

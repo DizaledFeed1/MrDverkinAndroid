@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mrdverkin.data.OrderRepository
 import com.example.mrdverkin.dto.AvailabilityDate
-import com.example.mrdverkin.dto.AvailabilityPage  // ← Импортируйте новый класс
+import com.example.mrdverkin.dto.AvailabilityPage
 import com.example.mrdverkin.dto.OrderCreateRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

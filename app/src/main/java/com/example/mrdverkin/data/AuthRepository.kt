@@ -39,7 +39,7 @@ class AuthRepository(
 
             NetworkClient.client.newCall(request).enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    Log.e("AuthRepository", "Login FAILED", e) // ← e в конце покажет стектрейс
+                    Log.e("AuthRepository", "Login FAILED", e)
                     Log.e("AuthRepository", "Exception type: ${e.javaClass.simpleName}")
                     Log.e("AuthRepository", "Exception message: ${e.message}")
 
@@ -55,15 +55,18 @@ class AuthRepository(
                         return
                     }
 
+                    val body = response.body?.string()
+                    val role = JSONObject(body).getString("roles")
+
                     val cookies = response.headers("Set-Cookie")
                     cookies.firstOrNull { it.startsWith("JSESSIONID") }?.let {
                         val sessionId = it.substringAfter("=").substringBefore(";")
                         context.getSharedPreferences("session", Context.MODE_PRIVATE)
-                            .edit().putString("JSESSIONID", sessionId).apply()
+                            .edit().putString("JSESSIONID", sessionId)
+                            .putString("authority", role)
+                            .apply()
                     }
 
-                    val body = response.body?.string()
-                    val role = JSONObject(body).getString("roles")
 
                     context.getSharedPreferences("auth", Context.MODE_PRIVATE)
                         .edit()
